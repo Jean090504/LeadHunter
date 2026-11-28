@@ -65,6 +65,7 @@ input:focus { border-color: #6978f5; box-shadow: 0 0 0 3px #6978f520; }
 .dashboard select { display: block; width: 100%; max-width: 400px; height: 48px; margin: 8px 0 20px; border: 1px solid #dce2ed; border-radius: 10px; padding: 0 12px; background: #fff; }
 .discovery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 26px; align-items: start; }
 .discovery-grid .export-panel { grid-column: 1 / -1; }
+.discovery-grid .csv-import-panel { grid-column: 1 / -1; min-height: 0; }
 .export-panel { margin-top: 22px; }
 .export-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .export-actions button { border: 1px solid #dce2ed; border-radius: 8px; background: white; padding: 9px 12px; cursor: pointer; }

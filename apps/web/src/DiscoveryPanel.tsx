@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, Company, CompanyInput } from './api';
 import { ExportPanel } from './ExportPanel';
+import { CsvImportPanel } from './CsvImportPanel';
 import { ImportAttempt } from './import-attempt';
 
 const states = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
@@ -73,5 +74,5 @@ export function DiscoveryPanel({ accessToken, organizationId, canErase }: { acce
     {companies.isLoading && <p>Carregando...</p>}{companies.isError && <div role="alert" className="notice error">Falha ao carregar. <button onClick={() => void companies.refetch()}>Tentar novamente</button></div>}{companies.data?.total === 0 && <p className="muted">Nenhuma empresa encontrada.</p>}{companies.data?.items.map((item) => <article className="company-row" key={item.id}><strong>{item.name}</strong><span>{item.city}/{item.state} · {item.segment}</span><small>Fonte: {item.sourceName} · Importado em {new Date(item.importedAt).toLocaleDateString('pt-BR')}{item.expiresAt && ` · Retenção até ${new Date(item.expiresAt).toLocaleDateString('pt-BR')}`}</small>{canErase && <button type="button" disabled={busy} onClick={() => void suppress(item)}>Remover e suprimir</button>}</article>)}
     {companies.data && companies.data.total > 20 && <div className="pagination"><button disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button><span>Página {page}</span><button disabled={page * 20 >= companies.data.total} onClick={() => setPage(page + 1)}>Próxima</button></div>}
     {canErase && <div className="erase-box"><h3>Excluir dados de descoberta</h3><p className="muted">Apaga todas as empresas e lotes desta organização. Esta ação não pode ser desfeita.</p><label htmlFor="erase-confirmation">Digite EXCLUIR para confirmar</label><input id="erase-confirmation" value={eraseConfirmation} onChange={(event) => setEraseConfirmation(event.target.value)} /><button type="button" className="erase-button" disabled={busy || eraseConfirmation !== 'EXCLUIR'} onClick={() => void erase()}>Excluir dados</button></div>}
-  </div>{canErase && <ExportPanel accessToken={accessToken} organizationId={organizationId} />}</section>;
+  </div><CsvImportPanel accessToken={accessToken} organizationId={organizationId} />{canErase && <ExportPanel accessToken={accessToken} organizationId={organizationId} />}</section>;
 }

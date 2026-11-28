@@ -32,6 +32,7 @@ Atualizado em 2026-11-28.
 - Contrato OpenAPI 3.1 das dez rotas de autenticação do gateway, com verificação automática de caminhos e referências no lint.
 - Revogação total das sessões próprias, inclusive a atual, pela identidade, gateway e interface, com evento mínimo de auditoria.
 - Contrato OpenAPI 3.1 das sete operações de organizações e descoberta; lint verifica as 17 operações atuais do gateway.
+- Importação CSV na interface para até 100 empresas por lote autorizado, com validação local de UTF-8, colunas, identificadores e URLs antes do envio ao contrato existente.
 
 ## Em desenvolvimento
 
@@ -218,3 +219,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: a interface guarda em memória a chave de idempotência do lote enviado. Uma nova tentativa do mesmo lote reutiliza a chave; alteração de organização, fonte, prazo ou empresa gera outra. Após resposta bem-sucedida, a chave é descartada. Resposta de replay informa que a importação já havia terminado.
 - Verificações: lint, typecheck, build e 44 testes passaram com PostgreSQL local, incluindo reutilização e troca de chave e envio explícito pelo cliente HTTP. O build exibiu somente os avisos existentes do Rollup sobre comentários em Zod. Não houve dependência, migration, contrato HTTP ou variável de ambiente nova.
 - Limites: a chave existe apenas durante a vida da página; recarregar a página após falha de rede não preserva a tentativa. O fluxo visual e o Compose completo seguem sem validação neste computador.
+
+## Incremento de importação CSV na interface — 2026-11-28
+
+- Concluído: a interface lê arquivos CSV UTF-8 de até 128 KB e 100 empresas, aceita cabeçalho reordenado e separador vírgula ou ponto e vírgula, valida identificadores, campos e URLs, e envia um único lote à API existente. A confirmação de direitos é exigida a cada envio; nova tentativa do mesmo lote na mesma página preserva a chave de idempotência. Nenhum dado é enviado quando o arquivo é inválido.
+- Verificações: lint, typecheck, build e 48 testes do workspace passaram com PostgreSQL local, sem migration pendente. Os quatro testes novos cobrem separadores, cabeçalho, aspas, duplicatas, URL insegura, limite e CSV inválido. A primeira execução dos testes web falhou apenas porque a asserção esperava outra redação da mensagem do limite; a asserção foi corrigida. O build exibiu somente os avisos anteriores do Rollup sobre comentários em Zod. Não houve dependência, migration, variável de ambiente ou contrato HTTP novo.
+- Limites: a confirmação do usuário não comprova direitos sobre a fonte. O arquivo é processado no navegador e não fica salvo após sucesso; a chave de repetição só existe durante a vida da página. O fluxo visual e o Compose completo ainda não foram validados neste computador.

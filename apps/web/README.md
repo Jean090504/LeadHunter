@@ -4,6 +4,8 @@ Aplicação React/Vite em português do Brasil. Oferece cadastro, login, logout,
 
 A confirmação de direitos é necessária a cada lote importado. A interface desmarca a caixa após sucesso e a camada de API web recusa chamadas sem confirmação. A API do servidor também exige `rightsConfirmed: true`; essa declaração não comprova por si só que a fonte permite o uso.
 
+Para importar um CSV, use UTF-8 e as colunas `name,city,state,segment,cnpj,externalId,website` no cabeçalho, em qualquer ordem, separadas por vírgula ou ponto e vírgula. O arquivo aceita até 100 empresas e 128 KB. Campos com separadores devem ser delimitados por aspas duplas; duplique aspas internas. `name`, `city`, `state` e `segment` são obrigatórios. Cada linha exige CNPJ ou `externalId`; `website` é opcional e só aceita HTTP(S), sem verificação pela aplicação. O navegador valida todo o arquivo antes de enviá-lo como um único lote. Arquivos maiores precisam ser divididos pelo usuário; nenhuma parte é importada quando o CSV é inválido. O limite do serviço permanece em 100 empresas por requisição.
+
 Se houver falha de rede durante a importação, repetir o mesmo lote na mesma tela reutiliza a chave de idempotência. Alterar os dados, a fonte, o prazo ou a organização cria outra chave; após resposta bem-sucedida, a próxima importação também usa outra. A chave fica só na memória da página.
 
 O download percorre a API paginada e limita cada seção a 10 MB ou 10 mil registros. Se exceder, nenhum arquivo parcial é entregue; use diretamente as rotas paginadas descritas nos READMEs dos serviços. A paginação não fornece snapshot. Guarde os arquivos exportados em local seguro. A tela também permite trocar a senha com a senha atual; todas as sessões são encerradas após a alteração.
