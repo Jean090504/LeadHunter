@@ -48,11 +48,16 @@ integration('Identity integration with PostgreSQL', () => {
     await expect(organizations.list(`Bearer ${firstTokens.accessToken}`)).rejects.toThrow('Token inválido');
     expect((await organizations.list(`Bearer ${rotated.accessToken}`)).map((item) => item.id)).toContain(created.id);
     await expect(auth.refresh(firstTokens.refreshToken)).rejects.toThrow('Sessão inválida');
+    await expect(auth.refresh(firstTokens.refreshToken)).rejects.toThrow('Sessão inválida');
     await expect(auth.refresh(rotated.refreshToken)).rejects.toThrow('Sessão inválida');
     await expect(organizations.list(`Bearer ${rotated.accessToken}`)).rejects.toThrow('Token inválido');
     expect((await organizations.list(`Bearer ${secondTokens.accessToken}`))).toEqual([]);
     await auth.logout(secondTokens.refreshToken);
     await expect(organizations.list(`Bearer ${secondTokens.accessToken}`)).rejects.toThrow('Token inválido');
+    const events = await prisma.securityEvent.findMany({ where: { userId: first.id }, select: { kind: true } });
+    expect(events.map((event) => event.kind)).toEqual(expect.arrayContaining(['LOGIN', 'REFRESH', 'REFRESH_REUSE_DETECTED']));
+    expect(events.filter((event) => event.kind === 'REFRESH_REUSE_DETECTED')).toHaveLength(1);
+    expect(await prisma.securityEvent.count({ where: { userId: second.id, kind: 'LOGOUT' } })).toBe(1);
   });
 
   it('lista apenas sessões próprias e revoga acesso por sessão', async () => {
@@ -78,11 +83,13 @@ integration('Identity integration with PostgreSQL', () => {
     if (!otherSessionId || !olderSession || !currentSession) throw new Error('Sessões de teste ausentes');
     await expect(controller.revokeSession(`Bearer ${secondTokens.accessToken}`, 'invalid')).rejects.toThrow('Sessão inválida');
     expect(await controller.revokeSession(`Bearer ${secondTokens.accessToken}`, otherSessionId)).toEqual({ revoked: false });
+    expect(await prisma.securityEvent.count({ where: { userId: first.id, kind: 'SESSION_REVOKED' } })).toBe(0);
     await expect(auth.verifyAccessToken(`Bearer ${otherTokens.accessToken}`)).resolves.toMatchObject({ userId: second.id });
     expect(await controller.revokeSession(`Bearer ${secondTokens.accessToken}`, olderSession.id)).toEqual({ revoked: true });
     await expect(auth.verifyAccessToken(`Bearer ${firstTokens.accessToken}`)).rejects.toThrow('Token inválido');
     expect(await controller.revokeSession(`Bearer ${secondTokens.accessToken}`, olderSession.id)).toEqual({ revoked: false });
     expect(await controller.revokeSession(`Bearer ${secondTokens.accessToken}`, currentSession.id)).toEqual({ revoked: true });
+    expect(await prisma.securityEvent.count({ where: { userId: first.id, kind: 'SESSION_REVOKED' } })).toBe(2);
     await expect(auth.verifyAccessToken(`Bearer ${secondTokens.accessToken}`)).rejects.toThrow('Token inválido');
   });
 
@@ -105,13 +112,14 @@ integration('Identity integration with PostgreSQL', () => {
       expiresAt: new Date(Date.now() - 60_000),
     })) });
     const now = new Date();
-    expect(await new RetentionService(prisma).purge(now)).toBe(501);
+    await prisma.securityEvent.create({ data: { userId: user.id, sessionId: expired.id, kind: 'LOGOUT', createdAt: new Date(now.getTime() - 91 * 24 * 60 * 60 * 1000) } });
+    expect(await new RetentionService(prisma).purge(now)).toEqual({ deletedSessions: 501, deletedSecurityEvents: 1 });
     expect(await prisma.session.findUnique({ where: { id: expired.id } })).toBeNull();
     expect(await prisma.session.count({ where: { userId: user.id } })).toBe(2);
     await expect(auth.verifyAccessToken(`Bearer ${activeTokens.accessToken}`)).resolves.toMatchObject({ userId: user.id });
     await expect(auth.refresh(revokedTokens.refreshToken)).rejects.toThrow('Sessão inválida');
     await expect(auth.verifyAccessToken(`Bearer ${activeTokens.accessToken}`)).resolves.toMatchObject({ userId: user.id });
-    expect(await new RetentionService(prisma).purge(now)).toBe(0);
+    expect(await new RetentionService(prisma).purge(now)).toEqual({ deletedSessions: 0, deletedSecurityEvents: 0 });
   });
 
   it('mantém o contrato HTTP de sessões e bloqueia acesso após revogação', async () => {
