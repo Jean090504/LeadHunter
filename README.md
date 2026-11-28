@@ -4,7 +4,7 @@ Plataforma em desenvolvimento para descobrir empresas reais, registrar evidênci
 
 ## Estado atual
 
-A fundação arquitetural foi iniciada. O [serviço de identidade](./services/identity-service/README.md), o [gateway](./services/api-gateway/README.md), o [serviço de descoberta](./services/discovery-service/README.md) e a [interface web](./apps/web/README.md) permitem cadastro, login, organizações e importação de empresas fornecidas pelo usuário. Proprietários podem remover e suprimir identificadores para impedir reimportação temporária. As migrations foram validadas com PostgreSQL local. A importação e a supressão exigem prazo de retenção; o Compose executa a limpeza periódica. Não há busca externa automática nem análise de presença digital. Nenhum dado de empresa deve ser apresentado como resultado real sem fonte autorizada, data de coleta e restrições de uso.
+A fundação arquitetural foi iniciada. O [serviço de identidade](./services/identity-service/README.md), o [gateway](./services/api-gateway/README.md), o [serviço de descoberta](./services/discovery-service/README.md) e a [interface web](./apps/web/README.md) permitem cadastro, login, organizações e importação de empresas fornecidas pelo usuário. Logout e rotação de refresh token revogam o acesso às rotas protegidas após confirmação no banco. Proprietários podem remover e suprimir identificadores para impedir reimportação temporária. As migrations foram validadas com PostgreSQL local. A importação e a supressão exigem prazo de retenção; o Compose executa a limpeza periódica. Não há busca externa automática nem análise de presença digital. Nenhum dado de empresa deve ser apresentado como resultado real sem fonte autorizada, data de coleta e restrições de uso.
 
 ## Arquitetura inicial
 
@@ -20,4 +20,4 @@ Com Docker disponível, defina senhas próprias em `.env` e execute `docker comp
 
 ## Próximo incremento
 
-Endurecer sessões, completar direitos individuais e publicar contratos OpenAPI. Para descoberta automática, selecionar fonte com licença, capacidade, atribuição e finalidade compatíveis.
+Continuar o endurecimento da identidade com proteção distribuída contra abuso, completar direitos individuais e publicar contratos OpenAPI. Para descoberta automática, selecionar fonte com licença, capacidade, atribuição e finalidade compatíveis.

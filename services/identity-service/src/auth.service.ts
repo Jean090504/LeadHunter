@@ -45,8 +45,8 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
     if (!user || !(await verify(user.passwordHash, password))) throw new UnauthorizedException('Credenciais inválidas');
     const refreshToken = newRefreshToken();
-    await this.prisma.session.create({ data: { userId: user.id, tokenHash: fingerprint(refreshToken), expiresAt: this.refreshExpiry() } });
-    return { accessToken: await this.signAccessToken(user.id), refreshToken };
+    const session = await this.prisma.session.create({ data: { userId: user.id, tokenHash: fingerprint(refreshToken), expiresAt: this.refreshExpiry() }, select: { id: true } });
+    return { accessToken: await this.signAccessToken(user.id, session.id), refreshToken };
   }
 
   /** Consome o token anterior uma única vez; a atualização condicional protege contra refresh simultâneo. */
@@ -54,21 +54,21 @@ export class AuthService {
     const tokenHash = fingerprint(refreshToken);
     const replacement = newRefreshToken();
     const now = new Date();
-    const userId = await this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       const session = await tx.session.findUnique({ where: { tokenHash }, select: { id: true, userId: true, familyId: true, expiresAt: true, revokedAt: true } });
       if (!session || session.expiresAt <= now) throw new UnauthorizedException('Sessão inválida');
       if (session.revokedAt) return { userId: session.userId, familyId: session.familyId, replay: true } as const;
       const consumed = await tx.session.updateMany({ where: { id: session.id, revokedAt: null }, data: { revokedAt: now } });
       if (consumed.count !== 1) return { userId: session.userId, familyId: session.familyId, replay: true } as const;
-      await tx.session.create({ data: { userId: session.userId, familyId: session.familyId, tokenHash: fingerprint(replacement), expiresAt: this.refreshExpiry() } });
-      return { userId: session.userId, replay: false } as const;
+      const nextSession = await tx.session.create({ data: { userId: session.userId, familyId: session.familyId, tokenHash: fingerprint(replacement), expiresAt: this.refreshExpiry() }, select: { id: true } });
+      return { userId: session.userId, sessionId: nextSession.id, replay: false } as const;
     });
-    if (userId.replay) {
+    if (outcome.replay) {
       // Reuso de um token consumido indica possível vazamento; a família inteira perde acesso.
-      await this.prisma.session.updateMany({ where: { familyId: userId.familyId, revokedAt: null }, data: { revokedAt: now } });
+      await this.prisma.session.updateMany({ where: { familyId: outcome.familyId, revokedAt: null }, data: { revokedAt: now } });
       throw new UnauthorizedException('Sessão inválida');
     }
-    return { accessToken: await this.signAccessToken(userId.userId), refreshToken: replacement };
+    return { accessToken: await this.signAccessToken(outcome.userId, outcome.sessionId), refreshToken: replacement };
   }
 
   async logout(refreshToken: string): Promise<void> {
@@ -79,18 +79,25 @@ export class AuthService {
     return new Date(Date.now() + REFRESH_LIFETIME_DAYS * 24 * 60 * 60 * 1000);
   }
 
-  private signAccessToken(userId: string): Promise<string> {
-    return new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setIssuer('leadhunter-identity').setAudience('leadhunter-api').setSubject(userId).setIssuedAt().setExpirationTime('15m').sign(this.key);
+  private signAccessToken(userId: string, sessionId: string): Promise<string> {
+    return new SignJWT({ sid: sessionId }).setProtectedHeader({ alg: 'HS256' }).setIssuer('leadhunter-identity').setAudience('leadhunter-api').setSubject(userId).setIssuedAt().setExpirationTime('15m').sign(this.key);
   }
 
   async verifyAccessToken(header: string | undefined): Promise<AccessIdentity> {
     if (!header?.startsWith('Bearer ')) throw new UnauthorizedException('Autenticação necessária');
+    let userId: string;
+    let sessionId: string;
     try {
       const { payload } = await jwtVerify(header.slice(7), this.key, { algorithms: ['HS256'], issuer: 'leadhunter-identity', audience: 'leadhunter-api' });
-      if (!payload.sub) throw new Error('Token sem sujeito');
-      return { userId: payload.sub };
+      if (!payload.sub || typeof payload.sid !== 'string') throw new Error('Token sem sessão');
+      userId = payload.sub;
+      sessionId = payload.sid;
     } catch {
       throw new UnauthorizedException('Token inválido');
     }
+    // A verificação no banco faz logout, rotação e revogação da família valerem imediatamente.
+    const session = await this.prisma.session.findUnique({ where: { id: sessionId }, select: { userId: true, revokedAt: true, expiresAt: true } });
+    if (!session || session.userId !== userId || session.revokedAt || session.expiresAt <= new Date()) throw new UnauthorizedException('Token inválido');
+    return { userId };
   }
 }

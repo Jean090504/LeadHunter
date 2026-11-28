@@ -19,10 +19,11 @@ Atualizado em 2026-11-28.
 - Migração dos registros anteriores à retenção com janela excepcional de 30 dias; colunas de vencimento obrigatórias no banco e consulta limitada a registros ativos.
 - Gateway com rotas fixas de descoberta e interface web de importação manual/listagem por organização. Clientes Prisma gerados por serviço para evitar sobrescrita.
 - ADR 0002 registra custo, segurança e limites da importação autorizada. CI e Compose incluem o novo serviço e banco. Teste HTTP de cadastro, organização, importação, filtro e repetição idempotente passou; fixtures removidas.
+- Access tokens novos vinculados ao ID da sessão persistida; identidade recusa tokens de sessões revogadas ou vencidas. Logout, rotação e detecção de reuso bloqueiam novos acessos após confirmação da revogação. ADR 0006 registra custo e limites.
 
 ## Em desenvolvimento
 
-- Endurecimento da identidade: rate limiting distribuído, revogação imediata de access token, recuperação de senha, verificação de e-mail e MFA.
+- Endurecimento da identidade: rate limiting distribuído, recuperação de senha, verificação de e-mail, assinatura assimétrica e MFA.
 
 ## Pendente
 
@@ -36,7 +37,7 @@ Atualizado em 2026-11-28.
 - `docker` não está disponível no PATH; Corepack disponibilizou pnpm 12.23.0. PostgreSQL 17.12 instalado e ativo localmente. Credenciais locais estão em `.env` e `.env.admin.local`, ignorados pelo Git.
 - WSL também não está instalado; o Compose completo não pôde ser executado neste computador.
 - Não foram fornecidas credenciais externas; isso não impede a fundação, mas limita testes de integrações reais.
-- O repositório foi publicado no GitHub. Os PRs #1 e #2 integraram a fundação e a retenção à `main` por merge. A correção dos registros legados está na branch `fix/discovery-legacy-retention`.
+- O repositório foi publicado no GitHub. Os PRs #1, #2 e #3 integraram a fundação, a retenção e a correção dos registros legados à `main`. A supressão foi integrada diretamente à `main` no commit de merge `4d4768f`.
 - O navegador integrado não esteve disponível nesta etapa para validar visualmente a nova tela; build da interface passou.
 
 ## Verificações
@@ -63,6 +64,12 @@ Atualizado em 2026-11-28.
 - Verificações: lint, typecheck e build passaram; 15 testes passaram com PostgreSQL local. A primeira execução falhou porque Prisma não desserializa o retorno `void` de `pg_advisory_xact_lock`; a consulta passou a retornar booleano e a suíte completa passou. O frontend ainda não tem testes automatizados. Compose não foi executado neste ambiente sem Docker; o fluxo visual da nova ação não foi verificado nesta etapa.
 - Pendente: contratos OpenAPI, atendimento individual completo a titulares, revisão jurídica de prazos e fonte para descoberta automática. Supressão não identifica empresas que apareçam com identificadores diferentes dos conhecidos; rotação da chave requer migração coordenada ou perda dos bloqueios.
 
+## Incremento de revogação de acesso — 2026-11-28
+
+- Concluído: access tokens emitidos no login e refresh incluem o ID opaco da sessão. Identidade consulta a sessão por chave primária e recusa token sem sessão, de outro usuário, revogado ou expirado. O gateway continua com validação preliminar; rotas protegidas atuais passam pela identidade para decisão final.
+- Verificações: lint, typecheck e build passaram; 17 testes passaram com PostgreSQL local. O teste de integração verificou que o access token antigo falha após rotação, o novo falha após reuso do refresh token e o access token de outra sessão falha após logout. O teste unitário confirma a rejeição de token legado sem ID de sessão.
+- Limites: uma consulta ao banco por verificação; tokens antigos sem `sid` serão recusados, mas refresh tokens válidos podem obter novo par. Não houve migration, dependência ou variável de ambiente nova. Assinatura assimétrica, cookies HttpOnly, proteção CSRF, MFA e rate limiting distribuído permanecem pendentes.
+
 ## Próxima etapa
 
-Validar contratos HTTP e auditoria, completar direitos individuais e endurecer sessão. Antes da implantação da migration de registros legados em outros ambientes, revisar se o prazo excepcional de 30 dias é permitido para cada conjunto de dados e antecipar a exclusão quando necessário. Depois integrar descoberta automática somente com provedor cuja licença e capacidade sejam adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.
+Validar contratos HTTP e auditoria, completar direitos individuais e prosseguir no endurecimento da identidade. Antes da implantação da migration de registros legados em outros ambientes, revisar se o prazo excepcional de 30 dias é permitido para cada conjunto de dados e antecipar a exclusão quando necessário. Depois integrar descoberta automática somente com provedor cuja licença e capacidade sejam adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.

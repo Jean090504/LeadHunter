@@ -13,7 +13,7 @@ Serviço de identidade do LeadHunter AI. Nesta etapa possui cadastro, login com 
 | POST | `/api/v1/organizations` | Cria organização com o usuário como `OWNER` |
 | GET | `/api/v1/organizations` | Lista somente organizações do usuário |
 
-As rotas de organização exigem `Authorization: Bearer <token>`. Dados inválidos retornam 400, credenciais inválidas 401 e e-mail duplicado 409. Há limite inicial de 30 requisições por minuto por IP em memória; em múltiplas instâncias ele precisará de armazenamento compartilhado. O reuso de refresh token revoga a família de sessões. O logout revoga o refresh token, mas o access token emitido permanece válido até expirar. Ainda faltam verificação de e-mail, MFA, recuperação de senha, permissões detalhadas e OpenAPI. **Não usar em produção neste estado.**
+As rotas de organização exigem `Authorization: Bearer <token>`. Dados inválidos retornam 400, credenciais inválidas 401 e e-mail duplicado 409. Há limite inicial de 30 requisições por minuto por IP em memória; em múltiplas instâncias ele precisará de armazenamento compartilhado. O access token contém um ID opaco de sessão; o serviço consulta a sessão a cada verificação. Logout e rotação do refresh token invalidam imediatamente o access token correspondente para novas requisições. O reuso de refresh token revoga a família de sessões e seus access tokens. Tokens de acesso anteriores a essa mudança, sem ID de sessão, são recusados; refresh tokens válidos ainda podem gerar um novo par. A decisão e seus custos estão no [ADR 0006](../../docs/adr/0006-revogacao-access-token.md). Ainda faltam verificação de e-mail, MFA, recuperação de senha, permissões detalhadas e OpenAPI. **Não usar em produção neste estado.**
 
 ## Variáveis e execução local
 

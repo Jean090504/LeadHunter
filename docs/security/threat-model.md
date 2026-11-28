@@ -9,10 +9,10 @@ Ativos: contas, sessões, organizações, dados comerciais, evidências, chaves 
 | Ameaça | Controle necessário | Verificação |
 | --- | --- | --- |
 | Acesso entre organizações | `tenantId` derivado da sessão e aplicado a todas as consultas e eventos | Testes de isolamento em API e persistência |
-| Roubo ou reuso de sessão | Argon2id, refresh token rotativo com revogação e armazenamento de hash | Testes de rotação e replay |
+| Roubo ou reuso de sessão | Argon2id, refresh token rotativo com hash, revogação e consulta da sessão no acesso | Testes de rotação, replay, logout e access token revogado |
 | SSRF na auditoria de websites | Bloquear endereços privados e metadados, validar DNS em redirecionamentos e impor limites | Testes de URLs e redirecionamentos maliciosos |
 | Prompt injection em páginas externas | Tratar conteúdo externo como dado, ferramentas restritas e saída validada por schema | Casos adversariais de avaliação |
 | Duplicidade e gasto repetido | Chaves de idempotência, fingerprint de análise e limites por job/tenant | Testes de mensagens duplicadas |
 | Exposição de segredos ou dados pessoais | Segredos fora do repositório, logs redigidos e retenção definida | Revisão de configuração e logs |
 
-Nenhum desses controles está implementado ainda. A base legal, prazos de retenção e direitos dos titulares exigem revisão jurídica antes da operação real.
+Os controles de sessão e isolamento por associação à organização têm implementação inicial e testes. SSRF, proteção contra prompt injection, orçamento de processamento e demais controles de produção ainda não estão completos. A base legal, prazos de retenção e direitos dos titulares exigem revisão jurídica antes da operação real.
