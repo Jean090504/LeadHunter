@@ -37,10 +37,10 @@ describe('importação de empresas', () => {
     const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
     session.set({ accessToken, refreshToken: 'refresh-fixture' });
     const idempotencyKey = crypto.randomUUID();
-    await api.importCompanies('token', 'organization-id', 'Fonte fixture', true, 30, idempotencyKey, [company]);
+    await api.importCompanies('token', 'organization-id', 'Fonte fixture', true, 30, idempotencyKey, [company], 'https://example.org/fonte');
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)).toMatchObject({
-      sourceName: 'Fonte fixture', rightsConfirmed: true, retentionDays: 30, idempotencyKey, companies: [company],
+      sourceName: 'Fonte fixture', sourceUrl: 'https://example.org/fonte', rightsConfirmed: true, retentionDays: 30, idempotencyKey, companies: [company],
     });
   });
 });

@@ -33,6 +33,7 @@ Atualizado em 2026-11-28.
 - Revogação total das sessões próprias, inclusive a atual, pela identidade, gateway e interface, com evento mínimo de auditoria.
 - Contrato OpenAPI 3.1 das sete operações de organizações e descoberta; lint verifica as 17 operações atuais do gateway.
 - Importação CSV na interface para até 100 empresas por lote autorizado, com validação local de UTF-8, colunas, identificadores e URLs antes do envio ao contrato existente.
+- Link HTTPS opcional da fonte declarado na importação manual ou CSV, persistido por lote e empresa e exposto na listagem e exportação, sem acesso automático ao endereço.
 
 ## Em desenvolvimento
 
@@ -225,3 +226,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: a interface lê arquivos CSV UTF-8 de até 128 KB e 100 empresas, aceita cabeçalho reordenado e separador vírgula ou ponto e vírgula, valida identificadores, campos e URLs, e envia um único lote à API existente. A confirmação de direitos é exigida a cada envio; nova tentativa do mesmo lote na mesma página preserva a chave de idempotência. Nenhum dado é enviado quando o arquivo é inválido.
 - Verificações: lint, typecheck, build e 48 testes do workspace passaram com PostgreSQL local, sem migration pendente. Os quatro testes novos cobrem separadores, cabeçalho, aspas, duplicatas, URL insegura, limite e CSV inválido. A primeira execução dos testes web falhou apenas porque a asserção esperava outra redação da mensagem do limite; a asserção foi corrigida. O build exibiu somente os avisos anteriores do Rollup sobre comentários em Zod. Não houve dependência, migration, variável de ambiente ou contrato HTTP novo.
 - Limites: a confirmação do usuário não comprova direitos sobre a fonte. O arquivo é processado no navegador e não fica salvo após sucesso; a chave de repetição só existe durante a vida da página. O fluxo visual e o Compose completo ainda não foram validados neste computador.
+
+## Incremento de link da fonte na importação — 2026-11-28
+
+- Concluído: importações manuais e CSV aceitam `sourceUrl` HTTPS opcional, sem credenciais, parâmetros ou fragmentos. O serviço armazena o link com o lote e cada empresa nova; a listagem e exportação o retornam, e a interface permite abrir o endereço informado. Registros antigos têm valor nulo. ADR 0017 documenta privacidade, custo e limites. A confirmação de direitos continua obrigatória e o link não é acessado nem verificado automaticamente.
+- Verificações: migration `20261128000008_import_source_url` aplicada em `discovery_test` e `discovery`; lint, typecheck, build e 48 testes passaram com PostgreSQL local. O teste de integração cobre persistência, exportação, ausência opcional do link e recusa de URL HTTP, credenciais, parâmetros e fragmentos. Uma execução intermediária da suíte falhou porque a fixture de link opcional compartilhou tenant com outro teste; a fixture foi isolada e a suíte completa passou. O build exibiu apenas os avisos já conhecidos do Rollup sobre comentários em Zod. Não houve dependência ou variável de ambiente nova.
+- Limites: o link declarado não comprova existência da empresa, licença ou direitos de publicação. Links externos podem apontar para conteúdo malicioso. Revisão jurídica das fontes e do uso comercial ainda é necessária. Compose completo e fluxo visual não foram validados neste computador sem Docker/WSL.
