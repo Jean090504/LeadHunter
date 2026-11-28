@@ -72,6 +72,23 @@ describe.skipIf(!databaseUrl)('importação com PostgreSQL real', () => {
     }
   });
 
+  it('normaliza CNPJ alfanumérico na importação, deduplicação e supressão', async () => {
+    const organizationId = crypto.randomUUID();
+    const alphanumeric = { ...company, cnpj: '12abc34501de35', externalId: undefined };
+    try {
+      expect((await controller.import(organizationId, `Bearer ${organizationId}`, { ...batch, idempotencyKey: crypto.randomUUID(), companies: [alphanumeric] })).insertedCount).toBe(1);
+      expect((await controller.list(organizationId, `Bearer ${organizationId}`, {})).items[0]?.cnpj).toBe('12ABC34501DE35');
+      expect((await controller.import(organizationId, `Bearer ${organizationId}`, { ...batch, idempotencyKey: crypto.randomUUID(), companies: [{ ...alphanumeric, cnpj: '12ABC34501DE35' }] })).insertedCount).toBe(0);
+      expect((await controller.suppress(organizationId, `Bearer ${organizationId}`, { cnpj: '12abc34501de35', retentionDays: 30 })).deletedCompanies).toBe(1);
+      expect((await controller.import(organizationId, `Bearer ${organizationId}`, { ...batch, idempotencyKey: crypto.randomUUID(), companies: [alphanumeric] })).insertedCount).toBe(0);
+      await expect(controller.import(organizationId, `Bearer ${organizationId}`, { ...batch, idempotencyKey: crypto.randomUUID(), companies: [{ ...alphanumeric, cnpj: '12ABC34501DE3X' }] })).rejects.toThrow('Lote inválido');
+    } finally {
+      await prisma.companySuppression.deleteMany({ where: { organizationId } });
+      await prisma.importBatch.deleteMany({ where: { organizationId } });
+      await prisma.company.deleteMany({ where: { organizationId } });
+    }
+  });
+
   it('exclui dados da organização sem alcançar outra', async () => {
     await expect(controller.erase(firstOrganization, `Bearer member:${firstOrganization}`, { confirmOrganizationId: firstOrganization })).rejects.toBeInstanceOf(ForbiddenException);
     await expect(controller.erase(firstOrganization, `Bearer ${firstOrganization}`, { confirmOrganizationId: secondOrganization })).rejects.toThrow();
