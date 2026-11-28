@@ -20,3 +20,26 @@ describe('requisições autenticadas', () => {
     expect(session.current?.refreshToken).toBe('novo-refresh');
   });
 });
+
+describe('importação de empresas', () => {
+  const company = { name: 'Empresa fixture', city: 'Recife', state: 'PE', segment: 'Comércio', externalId: 'fixture-1' };
+
+  it('não envia a importação sem confirmação de direitos', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(api.importCompanies('token', 'organization-id', 'Fonte fixture', false, 30, [company])).rejects.toThrow('Confirme os direitos');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('envia a confirmação explícita com o lote autorizado', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ insertedCount: 1, replayed: false }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.importCompanies('token', 'organization-id', 'Fonte fixture', true, 30, [company]);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)).toMatchObject({
+      sourceName: 'Fonte fixture', rightsConfirmed: true, retentionDays: 30, companies: [company],
+    });
+  });
+});

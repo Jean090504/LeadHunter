@@ -18,12 +18,15 @@ export function DiscoveryPanel({ accessToken, organizationId, canErase }: { acce
   const companies = useQuery({ queryKey: ['companies', organizationId, cityFilter, segmentFilter, page], queryFn: () => api.companies(accessToken, organizationId, { city: cityFilter, segment: segmentFilter, page }) });
 
   async function submit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault(); setBusy(true); setMessage('');
+    event.preventDefault();
+    if (!rightsConfirmed) { setMessage('Confirme os direitos de uso dos dados antes de importar.'); return; }
+    setBusy(true); setMessage('');
     try {
       const normalized: CompanyInput = { ...company, name: company.name.trim(), city: company.city.trim(), state: company.state.trim().toUpperCase(), segment: company.segment.trim(), cnpj: company.cnpj?.replace(/\D/g, '') || undefined, externalId: company.externalId?.trim() || undefined, website: company.website?.trim() || undefined };
-      const result = await api.importCompanies(accessToken, organizationId, sourceName.trim(), retentionDays, [normalized]);
+      const result = await api.importCompanies(accessToken, organizationId, sourceName.trim(), rightsConfirmed, retentionDays, [normalized]);
       setMessage(result.insertedCount ? 'Empresa importada com origem registrada.' : 'Identificador já cadastrado ou suprimido.');
       setCompany({ name: '', city: '', state: '', segment: '', externalId: '' });
+      setRightsConfirmed(false);
       await queryClient.invalidateQueries({ queryKey: ['companies', organizationId] });
     } catch (error) { setMessage(error instanceof ApiError ? error.message : 'Falha na importação.'); }
     finally { setBusy(false); }
