@@ -40,6 +40,16 @@
           "sourceName": { "type": "string" }, "sourceUrl": { "type": ["string", "null"], "format": "uri" }, "importedAt": { "type": "string", "format": "date-time" }, "expiresAt": { "type": "string", "format": "date-time" }
         }
       },
+      "OsmCandidate": {
+        "type": "object", "required": ["externalId", "name", "city", "state", "segment", "website", "sourceUrl", "attribution", "locationEvidence", "locationSourceUrl", "extractFile", "processedAt", "expiresAt"],
+        "description": "Candidato OSM não verificado. Não pertence à base de empresas importadas pela organização.",
+        "properties": {
+          "externalId": { "type": "string" }, "name": { "type": "string" }, "city": { "type": "string" }, "state": { "type": "string" }, "segment": { "type": "string" },
+          "website": { "type": ["string", "null"] }, "sourceUrl": { "type": "string", "format": "uri" }, "attribution": { "type": "string" },
+          "locationEvidence": { "type": "string", "enum": ["osm:addr:state", "ibge:municipality-name"] }, "locationSourceUrl": { "type": ["string", "null"], "format": "uri" },
+          "extractFile": { "type": "string" }, "processedAt": { "type": "string", "format": "date-time" }, "expiresAt": { "type": "string", "format": "date-time" }
+        }
+      },
       "ImportBatch": {
         "type": "object", "required": ["id", "sourceName", "sourceUrl", "insertedCount", "createdAt", "expiresAt"],
         "properties": {
@@ -106,6 +116,23 @@
         "responses": {
           "200": { "description": "Contagens excluídas.", "content": { "application/json": { "schema": { "type": "object", "required": ["deletedCompanies", "deletedBatches"], "properties": { "deletedCompanies": { "type": "integer" }, "deletedBatches": { "type": "integer" } } } } } },
           "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/organizations/{organizationId}/candidates/osm": {
+      "get": {
+        "summary": "Consultar candidatos OSM ativos", "description": "Exige associação à organização e OSM_CATALOG_SEARCH_ENABLED=true. Desativado por padrão até revisão da publicação ODbL e LGPD. Os dados não são empresas verificadas nem entram no cadastro da organização.",
+        "parameters": [
+          { "$ref": "#/components/parameters/OrganizationId" },
+          { "name": "state", "in": "query", "required": true, "schema": { "type": "string", "pattern": "^[A-Za-z]{2}$" }, "description": "UF brasileira obrigatória." },
+          { "name": "city", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
+          { "name": "segment", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100 }, "description": "Padrão 1; 20 candidatos por página." }
+        ],
+        "responses": {
+          "200": { "description": "Candidatos com proveniência; Cache-Control: no-store.", "content": { "application/json": { "schema": { "type": "object", "required": ["items", "total", "page"], "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/OsmCandidate" } }, "total": { "type": "integer" }, "page": { "type": "integer" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }, "503": { "description": "Publicação da consulta OSM ainda não habilitada." }
         }
       }
     },

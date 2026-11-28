@@ -61,3 +61,18 @@ describe('filtro de empresas', () => {
     expect(requestUrl.searchParams.get('segment')).toBe('Serviços');
   });
 });
+
+describe('consulta OSM', () => {
+  it('envia a UF e os filtros ao endpoint separado de candidatos', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [], total: 0, page: 1 }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.osmCandidates(accessToken, 'organization-id', { state: 'AC', city: 'Rio Branco', segment: 'shop:books', page: 1 });
+    const requestUrl = new URL(fetchMock.mock.calls[0]?.[0] as string, 'http://localhost');
+    expect(requestUrl.pathname).toBe('/api/v1/organizations/organization-id/candidates/osm');
+    expect(requestUrl.searchParams.get('state')).toBe('AC');
+    expect(requestUrl.searchParams.get('city')).toBe('Rio Branco');
+    expect(requestUrl.searchParams.get('segment')).toBe('shop:books');
+  });
+});

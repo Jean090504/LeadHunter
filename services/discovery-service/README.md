@@ -10,6 +10,8 @@ Cada linha traz nome, cidade, UF, segmento, ID externo, URL do objeto OSM, atrib
 
 O comando não insere empresas no banco; candidatos requerem revisão de qualidade e das obrigações ODbL antes de exposição no produto. Consulte [ADR 0014](../../docs/adr/0014-leitura-extratos-osm.md).
 
+`GET /api/v1/organizations/:organizationId/candidates/osm?state=AC&city=&segment=&page=1` consulta até 20 candidatos ativos por página, após autenticação e verificação de vínculo com a organização. UF brasileira é obrigatória; cidade e categoria são opcionais. A rota fica indisponível por padrão e só responde quando `OSM_CATALOG_SEARCH_ENABLED=true` no serviço de descoberta. Os resultados incluem proveniência e atribuição ODbL, mas não são empresas verificadas e não entram nos dados da organização. A ativação comercial ainda exige revisão jurídica e rotina de atualização do catálogo. Veja [ADR 0019](../../docs/adr/0019-consulta-catalogo-osm.md).
+
 Para guardar o arquivo em catálogo interno, configure `DATABASE_URL` para o banco de descoberta, aplique as migrations e execute `corepack pnpm --filter @leadhunter/discovery-service osm:catalog:import --input C:/dados/ro-candidatos.ndjson --state RO`. A entrada deve ter de 1 a 10 mil candidatos e até 10 MB. O importador valida o arquivo inteiro e substitui atomicamente os candidatos daquela UF; confira que o extrator não cortou a saída pelo limite. Registros vencem 30 dias após o processamento e são removidos pela rotina diária de retenção. O catálogo não tem rota HTTP e não aparece em buscas, exportações ou dados de clientes. A atribuição está armazenada, mas a exibição no produto e a revisão jurídica ainda são necessárias. Consulte [ADR 0016](../../docs/adr/0016-catalogo-osm-interno.md).
 
 ## Contrato inicial
