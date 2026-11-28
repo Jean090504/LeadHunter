@@ -9,6 +9,7 @@ import { PrismaService } from './prisma.service';
 import { RetentionService } from './retention.service';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const originalDatabaseUrl = process.env.DATABASE_URL;
 const integration = testDatabaseUrl ? describe : describe.skip;
 
 integration('Identity integration with PostgreSQL', () => {
@@ -20,6 +21,8 @@ integration('Identity integration with PostgreSQL', () => {
 
   beforeAll(() => {
     if (!testDatabaseUrl || !new URL(testDatabaseUrl).pathname.endsWith('/identity_test')) throw new Error('TEST_DATABASE_URL deve apontar para identity_test');
+    // O módulo HTTP cria outro PrismaClient; ele deve usar o mesmo banco de teste dos casos diretos.
+    process.env.DATABASE_URL = testDatabaseUrl;
     process.env.JWT_SECRET = 'integration-test-secret-with-at-least-32-characters';
     prisma = new PrismaService({ datasources: { db: { url: testDatabaseUrl } } });
     auth = new AuthService(prisma);
@@ -27,10 +30,15 @@ integration('Identity integration with PostgreSQL', () => {
   });
 
   afterAll(async () => {
-    if (!prisma) return;
-    await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
-    await prisma.organization.deleteMany({ where: { id: { in: createdOrganizationIds } } });
-    await prisma.$disconnect();
+    try {
+      if (!prisma) return;
+      await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+      await prisma.organization.deleteMany({ where: { id: { in: createdOrganizationIds } } });
+      await prisma.$disconnect();
+    } finally {
+      if (originalDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = originalDatabaseUrl;
+    }
   });
 
   it('isola organizações e revoga a família ao reutilizar refresh token', async () => {
