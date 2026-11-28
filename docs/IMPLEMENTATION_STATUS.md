@@ -16,6 +16,7 @@ Atualizado em 2026-11-28.
 - Serviço de descoberta com banco PostgreSQL próprio, importação de lotes de até 100 empresas, proveniência declarada, auditoria inicial do importador, idempotência e deduplicação por identificador. Consulta por cidade/segmento com paginação e verificação de associação à organização em identidade.
 - Exclusão transacional dos dados de descoberta de uma organização por proprietário, com confirmação explícita e evento mínimo de auditoria.
 - Retenção por lote de 1 a 365 dias, busca que omite empresas vencidas e rotina separada para expurgo de empresas, lotes e eventos antigos de auditoria. Compose agenda a rotina diariamente. ADR 0004 registra custo e limites.
+- Migração dos registros anteriores à retenção com janela excepcional de 30 dias; colunas de vencimento obrigatórias no banco e consulta limitada a registros ativos.
 - Gateway com rotas fixas de descoberta e interface web de importação manual/listagem por organização. Clientes Prisma gerados por serviço para evitar sobrescrita.
 - ADR 0002 registra custo, segurança e limites da importação autorizada. CI e Compose incluem o novo serviço e banco. Teste HTTP de cadastro, organização, importação, filtro e repetição idempotente passou; fixtures removidas.
 
@@ -26,7 +27,7 @@ Atualizado em 2026-11-28.
 ## Pendente
 
 - Descoberta automática por provedor autorizado, inteligência digital, CRM, automação e preparação operacional; completar gateway e interface para produção.
-- Definir contratos OpenAPI, eventos, migração dos registros anteriores sem expiração, supressão de reimportações e integrações autorizadas quando os fluxos correspondentes forem implementados.
+- Definir contratos OpenAPI, eventos, supressão de reimportações e integrações autorizadas quando os fluxos correspondentes forem implementados.
 - A avaliação inicial de OSM em `docs/integrations/openstreetmap.md` desaconselha instâncias públicas como fonte operacional do SaaS; escolher provedor contratado, instância própria ou importação autorizada.
 - Validar juridicamente fontes, termos, base legal e retenção antes de coletar dados reais.
 
@@ -35,7 +36,7 @@ Atualizado em 2026-11-28.
 - `docker` não está disponível no PATH; Corepack disponibilizou pnpm 12.23.0. PostgreSQL 17.12 instalado e ativo localmente. Credenciais locais estão em `.env` e `.env.admin.local`, ignorados pelo Git.
 - WSL também não está instalado; o Compose completo não pôde ser executado neste computador.
 - Não foram fornecidas credenciais externas; isso não impede a fundação, mas limita testes de integrações reais.
-- O repositório foi publicado no GitHub. O PR #1 integrou a fundação à `main` por merge; a evolução da retenção está na branch `feat/discovery-retention`.
+- O repositório foi publicado no GitHub. Os PRs #1 e #2 integraram a fundação e a retenção à `main` por merge. A correção dos registros legados está na branch `fix/discovery-legacy-retention`.
 - O navegador integrado não esteve disponível nesta etapa para validar visualmente a nova tela; build da interface passou.
 
 ## Verificações
@@ -52,7 +53,8 @@ Atualizado em 2026-11-28.
 - Fluxo visual no navegador: cadastro, acesso ao painel, criação de organização e logout passaram. Conta de teste removida depois.
 - Smoke HTTP de descoberta: importação, filtro, repetição idempotente, bloqueio de segunda conta para leitura/importação (403) e exclusão pelo proprietário passaram. Fixtures removidas.
 - A rotina de retenção executou localmente sem registros expirados e reportou zero exclusões. O teste com PostgreSQL verificou expiração, limpeza e registro do evento.
+- Migration de registros legados aplicada em `discovery` e `discovery_test`. Duas fixtures sem vencimento, uma empresa e um lote, receberam data entre 29 e 31 dias após a aplicação; ambas foram removidas depois da verificação. Lint, typecheck, build e os 14 testes passaram novamente.
 
 ## Próxima etapa
 
-Validar contratos HTTP e auditoria, migrar ou excluir registros antigos sem expiração, implementar supressão e endurecer sessão. Depois integrar descoberta automática somente com provedor cuja licença e capacidade sejam adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.
+Validar contratos HTTP e auditoria, implementar supressão e endurecer sessão. Antes da implantação da migration de registros legados, revisar se o prazo excepcional de 30 dias é permitido para cada conjunto de dados e antecipar a exclusão quando necessário. Depois integrar descoberta automática somente com provedor cuja licença e capacidade sejam adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.
