@@ -9,3 +9,7 @@ O servidor público [Nominatim](https://operations.osmfoundation.org/policies/no
 ## Decisão para o MVP
 
 Não conectar o SaaS a Nominatim ou Overpass públicos como fonte operacional de prospecção. O primeiro adapter OSM deverá usar instância própria, provedor contratado com permissão explícita ou extrato regional processado localmente. Antes de ativá-lo, documentar atribuição, retenção, redistribuição, limites, custo e mecanismo de troca de provedor. Dados importados pelo usuário podem ser implementados antes, desde que a origem e o direito de uso sejam registrados.
+
+## Leitor local de extratos
+
+O comando `osm:extract` do serviço de descoberta lê um `.osm.pbf` já baixado e produz NDJSON com candidatos identificados por URL e ID OSM, atribuição ODbL, nome do extrato e data de processamento. Exige nome, categoria comercial (`shop` ou `office`), cidade e UF declaradas nas tags do objeto. O arquivo de saída não é importado automaticamente. Veja [ADR 0014](../adr/0014-leitura-extratos-osm.md) e o [README do serviço](../../services/discovery-service/README.md).

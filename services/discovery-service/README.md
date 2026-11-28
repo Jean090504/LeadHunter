@@ -2,6 +2,12 @@
 
 Importa empresas fornecidas por usuários com fonte e direitos de uso declarados. Nenhuma busca externa ou verificação de website é realizada.
 
+## Candidatos OpenStreetMap em extrato local
+
+Baixe um extrato regional `.osm.pbf` da [Geofabrik](https://download.geofabrik.de/south-america/brazil/) fora do repositório e confira o checksum publicado. Para gerar até 1000 candidatos de Rondônia em um arquivo novo, execute `corepack pnpm --filter @leadhunter/discovery-service osm:extract --input C:/dados/norte-latest.osm.pbf --state RO --output C:/dados/ro-candidatos.ndjson --limit 1000`. O diretório de saída deve existir e o arquivo de saída não pode existir. O limite aceito é de 1 a 10000.
+
+Cada linha traz nome, cidade, UF, segmento, ID externo, URL do objeto OSM, atribuição, nome do extrato e horário de processamento. Apenas estabelecimentos com endereço e UF declarados no próprio OSM entram na saída. O comando não insere empresas no banco; candidatos requerem revisão de qualidade e das obrigações ODbL antes de exposição no produto. Consulte [ADR 0014](../../docs/adr/0014-leitura-extratos-osm.md).
+
 ## Contrato inicial
 
 O [OpenAPI de organizações e descoberta](../../docs/api/organizations.openapi.json) descreve as rotas do gateway. Os detalhes abaixo explicam os limites de importação e retenção.
