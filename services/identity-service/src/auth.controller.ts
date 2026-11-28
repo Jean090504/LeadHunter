@@ -64,6 +64,13 @@ export class AuthController {
     return this.auth.revokeSession(userId, sessionId);
   }
 
+  @Post('sessions/revoke-all')
+  async revokeAllSessions(@Headers('authorization') authorization: string | undefined): Promise<{ success: true }> {
+    const { userId, sessionId } = await this.auth.verifyAccessToken(authorization);
+    await this.auth.revokeAllSessions(userId, sessionId);
+    return { success: true };
+  }
+
   @Get('security-events')
   async listSecurityActivity(@Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: SecurityActivity[]; page: number; total: number }> {
     const { userId } = await this.auth.verifyAccessToken(authorization);

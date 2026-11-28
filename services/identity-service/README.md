@@ -4,7 +4,7 @@ Serviço de identidade do LeadHunter AI. Nesta etapa possui cadastro, login com 
 
 ## API atual
 
-O [contrato OpenAPI de autenticação no gateway](../../docs/api/auth.openapi.json) registra as nove rotas públicas de autenticação; as rotas de organização ainda não têm especificação formal.
+O [contrato OpenAPI de autenticação no gateway](../../docs/api/auth.openapi.json) registra as dez rotas públicas de autenticação; as rotas de organização ainda não têm especificação formal.
 
 | Método | Rota | Função |
 | --- | --- | --- |
@@ -15,6 +15,7 @@ O [contrato OpenAPI de autenticação no gateway](../../docs/api/auth.openapi.js
 | POST | `/api/v1/auth/change-password` | Exige Bearer token e `{ currentPassword, newPassword }`; revoga todas as sessões |
 | GET | `/api/v1/auth/sessions?page=1` | Lista sessões ativas da própria conta, 20 por página |
 | POST | `/api/v1/auth/sessions/:sessionId/revoke` | Revoga uma sessão própria |
+| POST | `/api/v1/auth/sessions/revoke-all` | Revoga todas as sessões próprias, inclusive a atual |
 | GET | `/api/v1/auth/security-events?page=1` | Lista eventos mínimos de segurança da própria conta, 20 por página |
 | GET | `/api/v1/auth/data-export/:section?after=<uuid>` | Exporta perfil, vínculos, sessões ou eventos próprios em páginas de até 100 registros |
 | POST | `/api/v1/organizations` | Cria organização com o usuário como `OWNER` |
@@ -22,7 +23,7 @@ O [contrato OpenAPI de autenticação no gateway](../../docs/api/auth.openapi.js
 
 As rotas de organização exigem `Authorization: Bearer <token>`. Dados inválidos retornam 400, credenciais inválidas 401 e e-mail duplicado 409. Há limite inicial de 30 requisições por minuto por IP em memória; em múltiplas instâncias ele precisará de armazenamento compartilhado. O access token contém um ID opaco de sessão; o serviço consulta a sessão a cada verificação. Logout e rotação do refresh token invalidam imediatamente o access token correspondente para novas requisições. O reuso de refresh token revoga a família de sessões e seus access tokens. Tokens de acesso anteriores a essa mudança, sem ID de sessão, são recusados; refresh tokens válidos ainda podem gerar um novo par. A decisão e seus custos estão no [ADR 0006](../../docs/adr/0006-revogacao-access-token.md). Ainda faltam verificação de e-mail, MFA, recuperação de senha, permissões detalhadas e OpenAPI para organizações. **Não usar em produção neste estado.**
 
-As rotas de sessões também exigem Bearer token. A listagem recebe `page` como inteiro decimal de 1 a 10000, sem zeros à esquerda, e retorna `{ items: [{ id, createdAt, expiresAt, current }], page, total }`, sem refresh tokens, hashes ou dados de dispositivo. A revogação valida `sessionId` UUID e retorna `{ revoked: boolean }`; `false` não distingue sessão inexistente, alheia ou já inativa. O filtro por usuário é aplicado na consulta e na atualização do banco. Consulte o [ADR 0007](../../docs/adr/0007-gerenciamento-sessoes.md).
+As rotas de sessões também exigem Bearer token. A listagem recebe `page` como inteiro decimal de 1 a 10000, sem zeros à esquerda, e retorna `{ items: [{ id, createdAt, expiresAt, current }], page, total }`, sem refresh tokens, hashes ou dados de dispositivo. A revogação individual valida `sessionId` UUID e retorna `{ revoked: boolean }`; `false` não distingue sessão inexistente, alheia ou já inativa. A revogação total encerra inclusive a sessão atual e retorna `{ success: true }`. O filtro por usuário é aplicado na consulta e na atualização do banco. Consulte o [ADR 0007](../../docs/adr/0007-gerenciamento-sessoes.md) e o [ADR 0013](../../docs/adr/0013-revogacao-total-sessoes.md).
 
 ## Variáveis e execução local
 

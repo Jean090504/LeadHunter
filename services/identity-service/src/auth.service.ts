@@ -8,7 +8,7 @@ import { PrismaService } from './prisma.service';
 export interface AccessIdentity { userId: string; sessionId: string }
 export interface TokenPair { accessToken: string; refreshToken: string }
 export interface ActiveSession { id: string; createdAt: Date; expiresAt: Date; current: boolean }
-export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'REFRESH_REUSE_DETECTED' | 'PASSWORD_CHANGED'; createdAt: Date }
+export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'ALL_SESSIONS_REVOKED' | 'REFRESH_REUSE_DETECTED' | 'PASSWORD_CHANGED'; createdAt: Date }
 
 const REFRESH_LIFETIME_DAYS = 30;
 
@@ -48,7 +48,7 @@ export class AuthService {
     if (!user || !(await verify(user.passwordHash, password))) throw new UnauthorizedException('Credenciais inválidas');
     const refreshToken = newRefreshToken();
     const session = await this.prisma.$transaction(async (tx) => {
-      // A leitura bloqueante serializa login e troca de senha para não criar sessão com senha antiga após a revogação.
+      // A leitura bloqueante serializa login com ações que revogam todas as sessões da conta.
       const locked = await this.lockUserPassword(tx, user.id);
       if (!locked || locked !== user.passwordHash) throw new UnauthorizedException('Credenciais inválidas');
       const created = await tx.session.create({ data: { userId: user.id, tokenHash: fingerprint(refreshToken), expiresAt: this.refreshExpiry() }, select: { id: true } });
@@ -144,6 +144,17 @@ export class AuthService {
       return result.count === 1;
     });
     return { revoked };
+  }
+
+  async revokeAllSessions(userId: string, sessionId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      // O mesmo bloqueio usado por login e refresh impede sessões novas entre a conferência e a revogação.
+      if (!(await this.lockUserPassword(tx, userId))) throw new UnauthorizedException('Sessão inválida');
+      const current = await tx.session.findUnique({ where: { id: sessionId }, select: { userId: true, revokedAt: true, expiresAt: true } });
+      if (!current || current.userId !== userId || current.revokedAt || current.expiresAt <= new Date()) throw new UnauthorizedException('Sessão inválida');
+      await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.securityEvent.create({ data: { userId, sessionId, kind: 'ALL_SESSIONS_REVOKED' } });
+    });
   }
 
   private refreshExpiry(): Date {

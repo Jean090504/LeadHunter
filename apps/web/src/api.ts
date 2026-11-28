@@ -1,7 +1,7 @@
 export interface Tokens { accessToken: string; refreshToken: string }
 export interface Organization { id: string; name: string; role: 'OWNER' | 'MEMBER' }
 export interface ActiveSession { id: string; createdAt: string; expiresAt: string; current: boolean }
-export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'REFRESH_REUSE_DETECTED' | 'PASSWORD_CHANGED'; createdAt: string }
+export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'ALL_SESSIONS_REVOKED' | 'REFRESH_REUSE_DETECTED' | 'PASSWORD_CHANGED'; createdAt: string }
 export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: string; expiresAt: string }
 export interface CompanyInput { name: string; city: string; state: string; segment: string; cnpj?: string; externalId?: string; website?: string }
 export type IdentityExportSection = 'profile' | 'memberships' | 'sessions' | 'security-events';
@@ -34,6 +34,7 @@ export const api = {
   changePassword: (accessToken: string, currentPassword: string, newPassword: string): Promise<{ success: true }> => request('/auth/change-password', { method: 'POST', cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ currentPassword, newPassword }) }),
   sessions: (accessToken: string, page: number): Promise<{ items: ActiveSession[]; page: number; total: number }> => request(`/auth/sessions?page=${page}`, { headers: { Authorization: `Bearer ${accessToken}` } }),
   revokeSession: (accessToken: string, sessionId: string): Promise<{ revoked: boolean }> => request(`/auth/sessions/${sessionId}/revoke`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } }),
+  revokeAllSessions: (accessToken: string): Promise<{ success: true }> => request('/auth/sessions/revoke-all', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } }),
   securityActivity: (accessToken: string, page: number): Promise<{ items: SecurityActivity[]; page: number; total: number }> => request(`/auth/security-events?page=${page}`, { headers: { Authorization: `Bearer ${accessToken}` } }),
   identityExport: (accessToken: string, section: IdentityExportSection, after?: string): Promise<ExportPage> => request(`/auth/data-export/${section}${after ? `?${new URLSearchParams({ after })}` : ''}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
   discoveryExport: (accessToken: string, organizationId: string, section: DiscoveryExportSection, after?: string): Promise<ExportPage> => request(`/organizations/${organizationId}/companies/export/${section}${after ? `?${new URLSearchParams({ after })}` : ''}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
