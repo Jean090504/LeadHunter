@@ -143,6 +143,7 @@ integration('Identity integration with PostgreSQL', () => {
       const first = await login(firstEmail);
       const second = await login(secondEmail);
       expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions' })).statusCode).toBe(401);
+      expect((await app.inject({ method: 'GET', url: '/api/v1/auth/security-events' })).statusCode).toBe(401);
       const firstList = await app.inject({ method: 'GET', url: '/api/v1/auth/sessions?page=1', headers: { authorization: `Bearer ${first.accessToken}` } });
       const secondList = await app.inject({ method: 'GET', url: '/api/v1/auth/sessions', headers: { authorization: `Bearer ${second.accessToken}` } });
       expect(firstList.statusCode).toBe(200);
@@ -155,6 +156,15 @@ integration('Identity integration with PostgreSQL', () => {
       const firstId = firstBody.items[0]?.id;
       const secondId = secondBody.items[0]?.id;
       if (!firstId || !secondId) throw new Error('Sessões de teste ausentes');
+      const activity = await app.inject({ method: 'GET', url: '/api/v1/auth/security-events?page=1', headers: { authorization: `Bearer ${first.accessToken}` } });
+      expect(activity.statusCode).toBe(200);
+      const activityBody = activity.json<{ items: { sessionId: string; kind: string }[]; total: number; page: number }>();
+      expect(activityBody).toMatchObject({ page: 1, total: 1, items: [{ sessionId: firstId, kind: 'LOGIN' }] });
+      expect(JSON.stringify(activityBody)).not.toContain(firstEmail);
+      expect(JSON.stringify(activityBody)).not.toContain('tokenHash');
+      expect((await app.inject({ method: 'GET', url: '/api/v1/auth/security-events?page=01', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
+      const otherActivity = await app.inject({ method: 'GET', url: '/api/v1/auth/security-events', headers: { authorization: `Bearer ${second.accessToken}` } });
+      expect(otherActivity.json<{ items: { sessionId: string }[] }>().items.map((item) => item.sessionId)).not.toContain(firstId);
       expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions?page=0', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
       expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions?page=01', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
       expect((await app.inject({ method: 'POST', url: '/api/v1/auth/sessions/invalid/revoke', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);

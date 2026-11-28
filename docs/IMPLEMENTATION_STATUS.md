@@ -23,6 +23,7 @@ Atualizado em 2026-11-28.
 - Listagem paginada de sessões ativas da própria conta e revogação individual com escopo por usuário, expostas pelo gateway e pela interface. ADR 0007 registra privacidade, custo e limites.
 - Rotina em lotes para excluir sessões expiradas, com índice de vencimento e execução diária no Compose. ADR 0008 registra a decisão de preservar hashes revogados até o vencimento.
 - Eventos persistidos de login, rotação, logout, revogação e reuso efetivo de refresh token, com expurgo após 90 dias. ADR 0009 registra privacidade e limites.
+- Consulta paginada da própria atividade de segurança pela identidade e pelo gateway, com apresentação na interface.
 
 ## Em desenvolvimento
 
@@ -96,6 +97,12 @@ Atualizado em 2026-11-28.
 - Concluído: a identidade grava eventos mínimos de login, rotação, logout, revogação individual e reuso efetivo de refresh token. Cada evento contém usuário, ID opaco da sessão, tipo e horário; não contém token, hash, e-mail, IP ou dispositivo. A gravação ocorre na transação da ação. Repetições de token antigo que não revogam nova sessão não geram novos eventos.
 - Retenção: a rotina existente exclui eventos com mais de 90 dias em lotes de 500; a exclusão do usuário também elimina sua trilha. O prazo é provisório e requer validação jurídica. ADR 0009 registra custo, privacidade e limites.
 - Banco e verificação: migration `20261128000003_security_events` aplicada em `identity_test` e `identity`; a execução manual da retenção em `identity` encontrou zero sessões e eventos vencidos. Lint, typecheck e build passaram; 20 testes passaram com PostgreSQL local, incluindo evento de reuso único, isolamento da revogação e limpeza de evento antigo. Não houve dependência nem variável de ambiente nova. Compose completo segue sem teste por ausência de Docker.
+
+## Incremento de consulta da atividade de segurança — 2026-11-28
+
+- Concluído: `GET /api/v1/auth/security-events?page=1` retorna até 20 eventos por página somente da conta autenticada, sem usuário, e-mail, token ou hash na resposta. O gateway expõe rota fixa e a interface mostra tipo, horário e trecho do ID da sessão. A revogação de outra sessão atualiza a consulta na tela.
+- Verificações: lint, typecheck e build passaram; 20 testes passaram com PostgreSQL local. O teste HTTP confirma autenticação, isolamento entre contas, paginação inválida e formato mínimo da resposta. Não houve migration, dependência ou variável de ambiente nova. A tela ainda não foi validada visualmente.
+- Limites: a consulta não é exportação completa de dados pessoais; direitos individuais, monitoramento de incidentes e contrato gateway→identidade completo continuam pendentes.
 
 ## Próxima etapa
 
