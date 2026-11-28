@@ -24,6 +24,7 @@ Atualizado em 2026-11-28.
 - Rotina em lotes para excluir sessões expiradas, com índice de vencimento e execução diária no Compose. ADR 0008 registra a decisão de preservar hashes revogados até o vencimento.
 - Eventos persistidos de login, rotação, logout, revogação e reuso efetivo de refresh token, com expurgo após 90 dias. ADR 0009 registra privacidade e limites.
 - Consulta paginada da própria atividade de segurança pela identidade e pelo gateway, com apresentação na interface.
+- Exportação paginada de perfil, vínculos, histórico de sessões e eventos da própria conta na identidade, com rota fixa no gateway. ADR 0010 documenta limites.
 
 ## Em desenvolvimento
 
@@ -104,6 +105,12 @@ Atualizado em 2026-11-28.
 - Verificações: lint, typecheck e build passaram; 20 testes passaram com PostgreSQL local. O teste HTTP confirma autenticação, isolamento entre contas, paginação inválida e formato mínimo da resposta. Não houve migration, dependência ou variável de ambiente nova. A tela ainda não foi validada visualmente.
 - Limites: a consulta não é exportação completa de dados pessoais; direitos individuais, monitoramento de incidentes e contrato gateway→identidade completo continuam pendentes.
 
+## Incremento de exportação de identidade — 2026-11-28
+
+- Concluído: `GET /api/v1/auth/data-export/:section?after=<uuid>` permite recuperar perfil, vínculos, sessões e eventos da própria conta em páginas de até 100 registros, com cursor. Gateway e identidade exigem access token; a identidade filtra pelo usuário verificado e ambas as rotas definem `Cache-Control: no-store`. Senha, tokens e hashes ficam fora das respostas.
+- Banco e validação: migration `20261128000004_identity_export_indexes` adiciona índices de usuário e ID a sessões e eventos e foi aplicada em `identity_test` e `identity`. O teste HTTP percorreu 101 eventos sem duplicidade, confirmou isolamento entre contas e omissão de campos sensíveis. Lint, typecheck, build e 20 testes passaram com PostgreSQL local. Não houve dependência nem variável de ambiente nova.
+- Limites: exportação apenas do domínio de identidade, sem snapshot entre páginas nem download único na interface. Dados de descoberta, solicitação de exclusão de conta e revisão jurídica seguem pendentes. O Compose completo ainda depende de ambiente com Docker.
+
 ## Próxima etapa
 
-Validar contratos HTTP e auditoria, completar direitos individuais e prosseguir no endurecimento da identidade. Antes da implantação da migration de registros legados em outros ambientes, revisar se o prazo excepcional de 30 dias é permitido para cada conjunto de dados e antecipar a exclusão quando necessário. Depois integrar descoberta automática somente com provedor cuja licença e capacidade sejam adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.
+Completar direitos individuais nos dados de descoberta e prosseguir no endurecimento da identidade. Antes da implantação da migration de registros legados em outros ambientes, revisar se o prazo excepcional de 30 dias é permitido para cada conjunto de dados e antecipar a exclusão quando necessário. Depois integrar descoberta automática somente com provedor cuja licença e capacidade sejam adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.

@@ -16,6 +16,7 @@ integration('Identity integration with PostgreSQL', () => {
   let auth: AuthService;
   let organizations: OrganizationController;
   const createdUserIds: string[] = [];
+  const createdOrganizationIds: string[] = [];
 
   beforeAll(() => {
     if (!testDatabaseUrl || !new URL(testDatabaseUrl).pathname.endsWith('/identity_test')) throw new Error('TEST_DATABASE_URL deve apontar para identity_test');
@@ -28,6 +29,7 @@ integration('Identity integration with PostgreSQL', () => {
   afterAll(async () => {
     if (!prisma) return;
     await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+    await prisma.organization.deleteMany({ where: { id: { in: createdOrganizationIds } } });
     await prisma.$disconnect();
   });
 
@@ -40,6 +42,7 @@ integration('Identity integration with PostgreSQL', () => {
     const firstTokens = await auth.login(first.email, 'integration-password-123');
     const secondTokens = await auth.login(second.email, 'integration-password-123');
     const created = await organizations.create(`Bearer ${firstTokens.accessToken}`, { name: 'Empresa de integração' });
+    createdOrganizationIds.push(created.id);
 
     expect((await organizations.list(`Bearer ${firstTokens.accessToken}`)).map((item) => item.id)).toContain(created.id);
     expect(await organizations.list(`Bearer ${secondTokens.accessToken}`)).toEqual([]);
@@ -165,6 +168,38 @@ integration('Identity integration with PostgreSQL', () => {
       expect((await app.inject({ method: 'GET', url: '/api/v1/auth/security-events?page=01', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
       const otherActivity = await app.inject({ method: 'GET', url: '/api/v1/auth/security-events', headers: { authorization: `Bearer ${second.accessToken}` } });
       expect(otherActivity.json<{ items: { sessionId: string }[] }>().items.map((item) => item.sessionId)).not.toContain(firstId);
+      const exportUrl = (section: string, after?: string): string => `/api/v1/auth/data-export/${section}${after ? `?after=${after}` : ''}`;
+      expect((await app.inject({ method: 'GET', url: exportUrl('profile') })).statusCode).toBe(401);
+      const profile = await app.inject({ method: 'GET', url: exportUrl('profile'), headers: { authorization: `Bearer ${first.accessToken}` } });
+      expect(profile.statusCode).toBe(200);
+      expect(profile.headers['cache-control']).toBe('no-store');
+      expect(profile.json()).toMatchObject({ items: [{ email: firstEmail }], nextCursor: null });
+      expect(JSON.stringify(profile.json())).not.toContain('passwordHash');
+      const firstUserId = profile.json<{ items: { id: string }[] }>().items[0]?.id;
+      if (!firstUserId) throw new Error('Usuário de teste ausente');
+      const organization = await app.inject({ method: 'POST', url: '/api/v1/organizations', headers: { authorization: `Bearer ${first.accessToken}` }, payload: { name: 'Organização fixture de exportação' } });
+      expect(organization.statusCode).toBe(201);
+      createdOrganizationIds.push(organization.json<{ id: string }>().id);
+      const memberships = await app.inject({ method: 'GET', url: exportUrl('memberships'), headers: { authorization: `Bearer ${first.accessToken}` } });
+      expect(memberships.json()).toMatchObject({ items: [{ organizationId: organization.json<{ id: string }>().id, role: 'OWNER' }], nextCursor: null });
+      const foreignMemberships = await app.inject({ method: 'GET', url: exportUrl('memberships'), headers: { authorization: `Bearer ${second.accessToken}` } });
+      expect(foreignMemberships.json()).toEqual({ items: [], nextCursor: null });
+      const exportedSessions = await app.inject({ method: 'GET', url: exportUrl('sessions'), headers: { authorization: `Bearer ${first.accessToken}` } });
+      expect(exportedSessions.json()).toMatchObject({ items: [{ id: firstId }], nextCursor: null });
+      expect(JSON.stringify(exportedSessions.json())).not.toContain('tokenHash');
+      await prisma.securityEvent.createMany({ data: Array.from({ length: 100 }, (_, index) => ({ userId: firstUserId, sessionId: firstId, kind: 'LOGIN' as const, createdAt: new Date(Date.now() - (index + 1) * 1000) })) });
+      const eventPage = await app.inject({ method: 'GET', url: exportUrl('security-events'), headers: { authorization: `Bearer ${first.accessToken}` } });
+      const eventBody = eventPage.json<{ items: { id: string }[]; nextCursor: string | null }>();
+      expect(eventBody.items).toHaveLength(100);
+      expect(eventBody.nextCursor).toBe(eventBody.items[99]?.id);
+      if (!eventBody.nextCursor) throw new Error('Cursor de exportação ausente');
+      const lastPage = await app.inject({ method: 'GET', url: exportUrl('security-events', eventBody.nextCursor), headers: { authorization: `Bearer ${first.accessToken}` } });
+      const lastBody = lastPage.json<{ items: { id: string }[]; nextCursor: string | null }>();
+      expect(lastBody.items).toHaveLength(1);
+      expect(lastBody.nextCursor).toBeNull();
+      expect(new Set([...eventBody.items, ...lastBody.items].map((item) => item.id)).size).toBe(101);
+      expect((await app.inject({ method: 'GET', url: exportUrl('unknown'), headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
+      expect((await app.inject({ method: 'GET', url: exportUrl('sessions', 'invalid'), headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
       expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions?page=0', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
       expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions?page=01', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
       expect((await app.inject({ method: 'POST', url: '/api/v1/auth/sessions/invalid/revoke', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
