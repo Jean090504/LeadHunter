@@ -5,6 +5,8 @@ import { CompanyController } from './company.controller';
 import { PrismaService } from './prisma.service';
 import { RetentionService } from './retention.service';
 import { SuppressionService } from './suppression.service';
+import { CompanyExportController } from './company-export.controller';
+import { CompanyExportService } from './company-export.service';
 
 process.env.SUPPRESSION_SECRET = 'fixture-only-suppression-secret-32-bytes';
 const databaseUrl = process.env.TEST_DISCOVERY_DATABASE_URL;
@@ -18,6 +20,7 @@ describe.skipIf(!databaseUrl)('importação com PostgreSQL real', () => {
     return { userId: crypto.randomUUID(), role: authorization === `Bearer member:${organizationId}` ? 'MEMBER' as const : 'OWNER' as const };
   } } as AccessService;
   const controller = new CompanyController(access, prisma, new SuppressionService());
+  const exporter = new CompanyExportController(access, new CompanyExportService(prisma));
   const company = { name: 'Empresa fixture', city: 'Recife', state: 'PE', segment: 'Serviços', externalId: 'fixture-1' };
   const batch = { sourceName: 'Fonte fixture de teste', rightsConfirmed: true, retentionDays: 90, idempotencyKey: crypto.randomUUID(), companies: [company] };
 
@@ -99,6 +102,43 @@ describe.skipIf(!databaseUrl)('importação com PostgreSQL real', () => {
     } finally {
       await prisma.company.deleteMany({ where: { organizationId: fourthOrganization } });
       await prisma.importBatch.deleteMany({ where: { organizationId: fourthOrganization } });
+    }
+  });
+
+  it('exporta dados ativos por cursor somente para o proprietário da organização', async () => {
+    const organizationId = crypto.randomUUID();
+    const expiredAt = new Date(Date.now() - 60_000);
+    const activeUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    try {
+      await prisma.company.createMany({ data: Array.from({ length: 101 }, (_, index) => ({ organizationId, name: `Empresa fixture ${index}`, city: 'Recife', state: 'PE', segment: 'Serviços', externalId: `fixture-${index}`, sourceName: 'Fonte fixture', expiresAt: activeUntil })) });
+      await prisma.company.create({ data: { organizationId, name: 'Empresa fixture vencida', city: 'Recife', state: 'PE', segment: 'Serviços', externalId: 'fixture-expired', sourceName: 'Fonte fixture', expiresAt: expiredAt } });
+      await prisma.importBatch.createMany({ data: [
+        { organizationId, sourceName: 'Fonte fixture', actorUserId: crypto.randomUUID(), idempotencyKey: crypto.randomUUID(), payloadHash: 'fixture-hash', insertedCount: 101, expiresAt: activeUntil },
+        { organizationId, sourceName: 'Fonte fixture vencida', actorUserId: crypto.randomUUID(), idempotencyKey: crypto.randomUUID(), payloadHash: 'fixture-hash-expired', insertedCount: 1, expiresAt: expiredAt },
+      ] });
+      await prisma.erasureEvent.create({ data: { organizationId, actorUserId: crypto.randomUUID(), deletedCompanies: 1, deletedBatches: 1 } });
+      await expect(exporter.page(organizationId, 'companies', `Bearer member:${organizationId}`, {})).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(exporter.page(organizationId, 'companies', `Bearer ${secondOrganization}`, {})).rejects.toBeInstanceOf(ForbiddenException);
+      const firstPage = await exporter.page(organizationId, 'companies', `Bearer ${organizationId}`, {});
+      expect(firstPage.items).toHaveLength(100);
+      expect(firstPage.nextCursor).toBeTruthy();
+      const lastPage = await exporter.page(organizationId, 'companies', `Bearer ${organizationId}`, { after: firstPage.nextCursor });
+      expect(lastPage.items).toHaveLength(1);
+      expect(lastPage.nextCursor).toBeNull();
+      expect(new Set([...firstPage.items, ...lastPage.items].map((item) => item.id)).size).toBe(101);
+      expect([...firstPage.items, ...lastPage.items].some((item) => 'externalId' in item && item.externalId === 'fixture-expired')).toBe(false);
+      const batches = await exporter.page(organizationId, 'batches', `Bearer ${organizationId}`, {});
+      expect(batches.items).toHaveLength(1);
+      expect(JSON.stringify(batches)).not.toContain('payloadHash');
+      expect(JSON.stringify(batches)).not.toContain('actorUserId');
+      const erasures = await exporter.page(organizationId, 'erasures', `Bearer ${organizationId}`, {});
+      expect(erasures.items).toHaveLength(1);
+      expect(JSON.stringify(erasures)).not.toContain('actorUserId');
+      await expect(exporter.page(organizationId, 'companies', `Bearer ${organizationId}`, { after: 'invalid' })).rejects.toThrow('Consulta de exportação inválida');
+    } finally {
+      await prisma.erasureEvent.deleteMany({ where: { organizationId } });
+      await prisma.importBatch.deleteMany({ where: { organizationId } });
+      await prisma.company.deleteMany({ where: { organizationId } });
     }
   });
 });
