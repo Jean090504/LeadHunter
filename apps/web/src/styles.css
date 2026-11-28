@@ -64,6 +64,11 @@ input:focus { border-color: #6978f5; box-shadow: 0 0 0 3px #6978f520; }
 .organization-row small { color: #8b95a8; font-size: 11px; }
 .dashboard select { display: block; width: 100%; max-width: 400px; height: 48px; margin: 8px 0 20px; border: 1px solid #dce2ed; border-radius: 10px; padding: 0 12px; background: #fff; }
 .discovery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 26px; align-items: start; }
+.discovery-grid .export-panel { grid-column: 1 / -1; }
+.export-panel { margin-top: 22px; }
+.export-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.export-actions button { border: 1px solid #dce2ed; border-radius: 8px; background: white; padding: 9px 12px; cursor: pointer; }
+.export-actions button:disabled { opacity: .6; cursor: wait; }
 .check-label { display: flex; gap: 10px; align-items: center; line-height: 1.4; font-weight: 500; }
 .check-label input { width: 18px; height: 18px; margin: 0; flex: none; }
 .company-row { display: grid; gap: 4px; padding: 14px 0; border-top: 1px solid #edf0f6; }

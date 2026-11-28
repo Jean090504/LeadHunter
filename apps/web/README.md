@@ -1,7 +1,9 @@
 # Interface web
 
-Aplicação React/Vite em português do Brasil. Oferece cadastro, login, logout, listagem e encerramento de sessões, consulta da própria atividade de segurança, organizações e importação manual de empresas por meio do gateway. A importação exige fonte declarada, confirmação de direitos e prazo de retenção; a listagem mostra origem, data, cidade, segmento e expiração. O proprietário pode excluir os dados de descoberta da organização após confirmação explícita. Não apresenta empresas fictícias. Websites informados não são verificados.
+Aplicação React/Vite em português do Brasil. Oferece cadastro, login, logout, listagem e encerramento de sessões, consulta da própria atividade de segurança, organizações e importação manual de empresas por meio do gateway. A importação exige fonte declarada, confirmação de direitos e prazo de retenção; a listagem mostra origem, data, cidade, segmento e expiração. O proprietário pode excluir e exportar os dados de descoberta da organização. Cada usuário pode baixar seus dados de identidade em JSON, por seção. Não apresenta empresas fictícias. Websites informados não são verificados.
 
-Execute `powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 web` na raiz e abra `http://localhost:5173`. O Vite encaminha `/api` para `http://localhost:3000`. Para build: `corepack pnpm --filter @leadhunter/web build`.
+O download percorre a API paginada e limita cada seção a 10 MB ou 10 mil registros. Se exceder, nenhum arquivo parcial é entregue; use diretamente as rotas paginadas descritas nos READMEs dos serviços. A paginação não fornece snapshot. Guarde os arquivos exportados em local seguro.
+
+Execute `powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 web` na raiz e abra `http://localhost:5173`. O Vite encaminha `/api` para `http://localhost:3000`. Para build: `corepack pnpm --filter @leadhunter/web build`. Para testes da interface: `corepack pnpm --filter @leadhunter/web test`.
 
 Os tokens ficam somente em memória. Atualizar a página exige novo login; a interface ainda não faz refresh automático. Antes de produção, migrar a sessão de refresh para cookie HttpOnly, definir política CSRF e testar acessibilidade e fluxos end-to-end.

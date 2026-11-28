@@ -4,6 +4,9 @@ export interface ActiveSession { id: string; createdAt: string; expiresAt: strin
 export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'REFRESH_REUSE_DETECTED'; createdAt: string }
 export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: string; expiresAt: string }
 export interface CompanyInput { name: string; city: string; state: string; segment: string; cnpj?: string; externalId?: string; website?: string }
+export type IdentityExportSection = 'profile' | 'memberships' | 'sessions' | 'security-events';
+export type DiscoveryExportSection = 'companies' | 'batches' | 'erasures';
+export interface ExportPage { items: Record<string, unknown>[]; nextCursor: string | null }
 
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) { super(message); }
@@ -31,6 +34,8 @@ export const api = {
   sessions: (accessToken: string, page: number): Promise<{ items: ActiveSession[]; page: number; total: number }> => request(`/auth/sessions?page=${page}`, { headers: { Authorization: `Bearer ${accessToken}` } }),
   revokeSession: (accessToken: string, sessionId: string): Promise<{ revoked: boolean }> => request(`/auth/sessions/${sessionId}/revoke`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } }),
   securityActivity: (accessToken: string, page: number): Promise<{ items: SecurityActivity[]; page: number; total: number }> => request(`/auth/security-events?page=${page}`, { headers: { Authorization: `Bearer ${accessToken}` } }),
+  identityExport: (accessToken: string, section: IdentityExportSection, after?: string): Promise<ExportPage> => request(`/auth/data-export/${section}${after ? `?${new URLSearchParams({ after })}` : ''}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
+  discoveryExport: (accessToken: string, organizationId: string, section: DiscoveryExportSection, after?: string): Promise<ExportPage> => request(`/organizations/${organizationId}/companies/export/${section}${after ? `?${new URLSearchParams({ after })}` : ''}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
   organizations: (accessToken: string): Promise<Organization[]> => request('/organizations', { headers: { Authorization: `Bearer ${accessToken}` } }),
   createOrganization: (accessToken: string, name: string): Promise<Organization> => request('/organizations', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ name }) }),
   companies: (accessToken: string, organizationId: string, filters: { city?: string; segment?: string; page?: number }): Promise<{ items: Company[]; total: number; page: number }> => request(`/organizations/${organizationId}/companies?${new URLSearchParams(Object.entries(filters).filter(([, value]) => Boolean(value)).map(([key, value]) => [key, String(value)])).toString()}`, { headers: { Authorization: `Bearer ${accessToken}` } }),

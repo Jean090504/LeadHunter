@@ -26,6 +26,7 @@ Atualizado em 2026-11-28.
 - Consulta paginada da própria atividade de segurança pela identidade e pelo gateway, com apresentação na interface.
 - Exportação paginada de perfil, vínculos, histórico de sessões e eventos da própria conta na identidade, com rota fixa no gateway. ADR 0010 documenta limites.
 - Exportação paginada de empresas ativas, lotes ativos e eventos de exclusão para proprietários da organização, com rota fixa no gateway. ADR 0011 documenta limites.
+- Download JSON por seção na interface para os próprios dados de identidade e, para proprietários, dados de descoberta. O navegador recusa arquivos acima de 10 MB ou 10 mil registros sem entregar resultado parcial.
 
 ## Em desenvolvimento
 
@@ -117,6 +118,12 @@ Atualizado em 2026-11-28.
 - Concluído: `GET /api/v1/organizations/:organizationId/companies/export/:section?after=<uuid>` expõe páginas de até 100 empresas, lotes ou eventos de exclusão. Somente `OWNER` pode exportar. O serviço valida associação pela identidade e aplica organização em todas as consultas; empresas e lotes vencidos são omitidos. Hashes, chaves de idempotência e IDs dos atores não saem na resposta.
 - Banco e verificações: migration `20261128000006_discovery_export_indexes` adiciona índices por organização e ID para o cursor e foi aplicada em `discovery_test` e `discovery`. Lint, typecheck, build e 21 testes passaram com PostgreSQL local. O teste percorre 101 empresas sem duplicidade, nega membro e outra organização, omite vencidos e campos operacionais. A primeira execução falhou por ordem incorreta dos argumentos no teste direto do controlador; o teste foi corrigido e a suíte passou. Não houve dependência nem variável de ambiente nova.
 - Limites: a API não fornece snapshot nem download único na interface. A revisão jurídica sobre dados de terceiros e fontes continua pendente; o Compose completo ainda não foi executado sem Docker.
+
+## Incremento de download de exportações — 2026-11-28
+
+- Concluído: a interface percorre páginas de exportação e baixa JSON por seção. Os botões da descoberta aparecem somente para proprietário; o servidor mantém a autorização. Não armazena a exportação no cache de consultas, não inclui identificadores pessoais no nome do arquivo e recusa download parcial quando falha a paginação ou o limite local de 10 MB ou 10 mil registros é excedido.
+- Verificações: lint, typecheck e build passaram; 24 testes passaram, incluindo três testes da coleta no navegador (cursores, ciclo e limite) e 21 testes de serviços com PostgreSQL local. Não houve dependência, migration ou variável de ambiente nova.
+- Limites: tela ainda sem teste visual automatizado; a API não fornece snapshot, e a interface não cobre arquivos maiores que o limite local. Docker/Compose completo permanece sem validação neste ambiente.
 
 ## Próxima etapa
 

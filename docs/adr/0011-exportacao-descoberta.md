@@ -15,4 +15,4 @@ Empresas e lotes vencidos são omitidos imediatamente, inclusive antes do expurg
 - A exportação cobre apenas dados ainda retidos pela descoberta. Dados já apagados por solicitação ou retenção não podem ser reconstruídos.
 - A paginação não é um snapshot; importações, exclusões e expurgos simultâneos podem mudar o conjunto entre páginas. Um pedido formal exige conferência posterior.
 - Esta rota é de portabilidade da organização, não uma resposta completa aos direitos individuais de cada contato ou membro. A licença da fonte e os direitos de terceiros continuam a limitar o uso do arquivo exportado.
-- Ainda não há download único na interface. O Compose completo permanece sem validação neste ambiente sem Docker.
+- A interface permite baixar cada seção em JSON até 10 MB ou 10 mil registros, somente para proprietários. Acima disso, é necessário percorrer a API; nenhum arquivo parcial é entregue. O Compose completo permanece sem validação neste ambiente sem Docker.
