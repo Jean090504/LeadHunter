@@ -28,6 +28,7 @@ Atualizado em 2026-11-28.
 - Exportação paginada de empresas ativas, lotes ativos e eventos de exclusão para proprietários da organização, com rota fixa no gateway. ADR 0011 documenta limites.
 - Download JSON por seção na interface para os próprios dados de identidade e, para proprietários, dados de descoberta. O navegador recusa arquivos acima de 10 MB ou 10 mil registros sem entregar resultado parcial.
 - Troca autenticada de senha com revogação de todas as sessões e auditoria mínima; login e refresh são serializados com a troca por conta no PostgreSQL.
+- Contrato OpenAPI 3.1 das nove rotas de autenticação do gateway, com verificação automática de caminhos e referências no lint.
 
 ## Em desenvolvimento
 
@@ -36,7 +37,7 @@ Atualizado em 2026-11-28.
 ## Pendente
 
 - Descoberta automática por provedor autorizado, inteligência digital, CRM, automação e preparação operacional; completar gateway e interface para produção.
-- Definir contratos OpenAPI, eventos e integrações autorizadas quando os fluxos correspondentes forem implementados.
+- Completar contratos OpenAPI de organizações e descoberta, eventos e integrações autorizadas quando os fluxos correspondentes forem implementados.
 - A avaliação inicial de OSM em `docs/integrations/openstreetmap.md` desaconselha instâncias públicas como fonte operacional do SaaS; escolher provedor contratado, instância própria ou importação autorizada.
 - Validar juridicamente fontes, termos, base legal e retenção antes de coletar dados reais.
 
@@ -135,3 +136,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: `POST /api/v1/auth/change-password` exige token ativo, senha atual e nova senha diferente. A identidade troca o hash, revoga todas as sessões e grava `PASSWORD_CHANGED` em uma transação. Login e refresh bloqueiam a linha do usuário para impedir sessão criada com credencial antiga após a troca. Gateway e interface expõem o fluxo; a interface encerra a sessão após sucesso.
 - Banco e verificações: migration `20261128000005_password_changed_event` aplicada em `identity_test` e `identity`; lint, typecheck, build e 25 testes passaram com PostgreSQL local. O teste HTTP cobre senha errada, senha igual, revogação de duas sessões, rejeição da senha antiga, novo login e isolamento de outra conta. A primeira validação falhou por mock sem `$queryRaw` e assinatura sem tipo no teste; ambos foram corrigidos antes da execução final. Não houve dependência nem variável de ambiente nova.
 - Limites: o rate limit ainda é por instância, e recuperação de senha, verificação de e-mail e exclusão de conta permanecem pendentes. A exclusão precisa coordenar vínculos da identidade com dados e IDs de atores na descoberta, evitando organizações órfãs e reimportação indevida. Docker/Compose completo ainda não foi validado neste ambiente.
+
+## Incremento de contrato OpenAPI de autenticação — 2026-11-28
+
+- Concluído: o contrato OpenAPI 3.1 cobre as nove rotas de autenticação expostas pelo gateway, com entrada, autenticação, respostas principais, paginação e limites de exportação. O lint compara métodos e caminhos com os decorators do gateway e verifica referências internas. Não houve alteração de API, dependência, migration ou variável de ambiente.
+- Verificações: lint e conferência das nove rotas passaram; typecheck, build e 25 testes passaram com PostgreSQL local. Uma tentativa avulsa de conferir o JSON via `node -e` falhou por aspas interpretadas pelo PowerShell; a checagem foi colocada em script versionado e passou.
+- Limites: os itens da exportação têm formato distinto por seção e ainda estão descritos de forma genérica. Contratos de organizações e descoberta continuam pendentes. Docker/Compose completo não foi executado neste ambiente.
