@@ -18,7 +18,7 @@ O [OpenAPI de organizações e descoberta](../../docs/api/organizations.openapi.
 
 `POST /api/v1/organizations/:organizationId/companies/import` recebe JSON com `sourceName`, `rightsConfirmed: true`, `retentionDays` (1 a 365), `idempotencyKey` UUID e `companies` (1 a 100). Cada empresa exige `name`, `city`, `state` (UF), `segment` e ao menos `cnpj` com 14 dígitos ou `externalId` da fonte. `website` HTTP(S) é opcional e não verificado. Resposta: `insertedCount` e `replayed`. Repetir a chave com payload diferente retorna 409.
 
-`GET /api/v1/organizations/:organizationId/companies?city=&segment=&page=1` retorna `items`, `total` e `page`, 20 itens por página. As duas rotas requerem Bearer token com associação à organização. O gateway expõe os mesmos caminhos.
+`GET /api/v1/organizations/:organizationId/companies?city=&state=PE&segment=&page=1` retorna `items`, `total` e `page`, 20 itens por página. `state` filtra uma UF exata e aceita letras minúsculas; omita o parâmetro para buscar todas as UFs. As duas rotas requerem Bearer token com associação à organização. O gateway expõe os mesmos caminhos.
 Empresas com expiração vencida não são retornadas. O campo `expiresAt` informa o prazo.
 
 `GET /api/v1/organizations/:organizationId/companies/export/:section?after=<uuid>` permite ao `OWNER` exportar `companies`, `batches` ou `erasures` em páginas de até 100 registros. A resposta é `{ items, nextCursor }`; envie `after=<nextCursor>` até receber `null`. Empresas e lotes vencidos são omitidos. Hashes, chaves de idempotência e IDs dos atores não são retornados. A rota exige Bearer token e define `Cache-Control: no-store`. Consulte o [ADR 0011](../../docs/adr/0011-exportacao-descoberta.md).

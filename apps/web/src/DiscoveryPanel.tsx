@@ -3,19 +3,22 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, Company, CompanyInput } from './api';
 import { ExportPanel } from './ExportPanel';
 
+const states = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+
 export function DiscoveryPanel({ accessToken, organizationId, canErase }: { accessToken: string; organizationId: string; canErase: boolean }): React.JSX.Element {
   const [sourceName, setSourceName] = useState('');
   const [retentionDays, setRetentionDays] = useState(90);
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [company, setCompany] = useState<CompanyInput>({ name: '', city: '', state: '', segment: '', externalId: '' });
   const [cityFilter, setCityFilter] = useState('');
+  const [stateFilter, setStateFilter] = useState('');
   const [segmentFilter, setSegmentFilter] = useState('');
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [eraseConfirmation, setEraseConfirmation] = useState('');
   const queryClient = useQueryClient();
-  const companies = useQuery({ queryKey: ['companies', organizationId, cityFilter, segmentFilter, page], queryFn: () => api.companies(accessToken, organizationId, { city: cityFilter, segment: segmentFilter, page }) });
+  const companies = useQuery({ queryKey: ['companies', organizationId, cityFilter, stateFilter, segmentFilter, page], queryFn: () => api.companies(accessToken, organizationId, { city: cityFilter, state: stateFilter, segment: segmentFilter, page }) });
 
   async function submit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -61,7 +64,7 @@ export function DiscoveryPanel({ accessToken, organizationId, canErase }: { acce
     {(['name', 'city', 'state', 'segment', 'cnpj', 'externalId', 'website'] as const).map((field) => <div key={field}><label htmlFor={`company-${field}`}>{({ name: 'Empresa', city: 'Cidade', state: 'UF', segment: 'Segmento', cnpj: 'CNPJ (opcional)', externalId: 'ID na fonte (opcional)', website: 'Website informado (não verificado)' })[field]}</label><input id={`company-${field}`} value={company[field] ?? ''} onChange={(event) => setCompany({ ...company, [field]: event.target.value })} required={['name', 'city', 'state', 'segment'].includes(field)} maxLength={field === 'website' ? 500 : 160} /></div>)}
     <label className="check-label"><input type="checkbox" checked={rightsConfirmed} onChange={(event) => setRightsConfirmed(event.target.checked)} /> Confirmo que posso usar estes dados para esta finalidade.</label>
     {message && <div role="status" className="notice">{message}</div>}<button className="primary-button" disabled={busy || !rightsConfirmed} type="submit">{busy ? 'Importando...' : 'Importar empresa'}</button>
-  </form></div><div className="surface"><h2>Empresas importadas</h2><p className="muted">Dados declarados pela fonte; presença digital ainda não foi verificada.</p><label htmlFor="filter-city">Filtrar cidade</label><input id="filter-city" value={cityFilter} onChange={(event) => { setCityFilter(event.target.value); setPage(1); }} /><label htmlFor="filter-segment">Filtrar segmento</label><input id="filter-segment" value={segmentFilter} onChange={(event) => { setSegmentFilter(event.target.value); setPage(1); }} />
+  </form></div><div className="surface"><h2>Empresas importadas</h2><p className="muted">Dados declarados pela fonte; presença digital ainda não foi verificada.</p><label htmlFor="filter-state">Filtrar UF</label><select id="filter-state" value={stateFilter} onChange={(event) => { setStateFilter(event.target.value); setPage(1); }}><option value="">Todas as UFs</option>{states.map((state) => <option key={state} value={state}>{state}</option>)}</select><label htmlFor="filter-city">Filtrar cidade</label><input id="filter-city" value={cityFilter} onChange={(event) => { setCityFilter(event.target.value); setPage(1); }} /><label htmlFor="filter-segment">Filtrar segmento</label><input id="filter-segment" value={segmentFilter} onChange={(event) => { setSegmentFilter(event.target.value); setPage(1); }} />
     {companies.isLoading && <p>Carregando...</p>}{companies.isError && <div role="alert" className="notice error">Falha ao carregar. <button onClick={() => void companies.refetch()}>Tentar novamente</button></div>}{companies.data?.total === 0 && <p className="muted">Nenhuma empresa encontrada.</p>}{companies.data?.items.map((item) => <article className="company-row" key={item.id}><strong>{item.name}</strong><span>{item.city}/{item.state} · {item.segment}</span><small>Fonte: {item.sourceName} · Importado em {new Date(item.importedAt).toLocaleDateString('pt-BR')}{item.expiresAt && ` · Retenção até ${new Date(item.expiresAt).toLocaleDateString('pt-BR')}`}</small>{canErase && <button type="button" disabled={busy} onClick={() => void suppress(item)}>Remover e suprimir</button>}</article>)}
     {companies.data && companies.data.total > 20 && <div className="pagination"><button disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button><span>Página {page}</span><button disabled={page * 20 >= companies.data.total} onClick={() => setPage(page + 1)}>Próxima</button></div>}
     {canErase && <div className="erase-box"><h3>Excluir dados de descoberta</h3><p className="muted">Apaga todas as empresas e lotes desta organização. Esta ação não pode ser desfeita.</p><label htmlFor="erase-confirmation">Digite EXCLUIR para confirmar</label><input id="erase-confirmation" value={eraseConfirmation} onChange={(event) => setEraseConfirmation(event.target.value)} /><button type="button" className="erase-button" disabled={busy || eraseConfirmation !== 'EXCLUIR'} onClick={() => void erase()}>Excluir dados</button></div>}

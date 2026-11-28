@@ -206,3 +206,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: a camada de API web recebe a confirmação explícita da tela e recusa a importação quando a caixa não está marcada. A confirmação é desmarcada após cada lote bem-sucedido; ao trocar de organização, o formulário é recriado. O serviço de descoberta continua exigindo `rightsConfirmed: true` no contrato HTTP.
 - Limites: a declaração do usuário não verifica os termos da fonte nem substitui revisão jurídica. Não houve dependência, migration, contrato HTTP ou variável de ambiente nova.
 - Verificações: lint, typecheck e build passaram; 42 testes passaram com PostgreSQL local, incluindo dois testes novos da camada de API web para bloqueio sem confirmação e envio do lote confirmado. A primeira execução da suíte falhou porque a fixture do teste autenticado não criava uma sessão web; a fixture foi corrigida e a suíte completa passou. O build web exibiu apenas avisos do Rollup sobre comentários em Zod. Compose completo e fluxo visual seguem sem validação neste computador.
+
+## Incremento de filtro por UF na descoberta — 2026-11-28
+
+- Concluído: listagem de empresas importadas aceita `state` como UF exata, normaliza letras minúsculas e combina o filtro com cidade e segmento. Gateway, contrato OpenAPI e interface web encaminham a UF; a interface retorna à primeira página ao trocar de filtro.
+- Verificações: lint, typecheck, build e 43 testes passaram com PostgreSQL local. O teste de integração cobre UF correta, UF sem resultados e entrada inválida; a camada web verifica o envio conjunto dos parâmetros. O build exibiu somente os avisos existentes do Rollup sobre comentários em Zod. Não houve dependência, migration ou variável de ambiente nova.
+- Limites: a lista ainda inclui apenas empresas fornecidas pelo usuário; não há busca automática nem validação da presença digital. Compose completo e fluxo visual não foram executados neste computador sem Docker/WSL.

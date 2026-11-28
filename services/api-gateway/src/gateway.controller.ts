@@ -91,7 +91,7 @@ export class GatewayController {
   }
 
   @Get('organizations/:organizationId/companies')
-  async listCompanies(@Param('organizationId') organizationId: string, @Query() query: { city?: string; segment?: string; page?: string }, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+  async listCompanies(@Param('organizationId') organizationId: string, @Query() query: { city?: string; state?: string; segment?: string; page?: string }, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
     await this.identity.authorize(authorization);
     const result = await this.discovery.forward('GET', organizationId, query, undefined, authorization, request.id);
