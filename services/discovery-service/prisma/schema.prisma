@@ -20,7 +20,7 @@ model Company {
   website        String?
   sourceName     String
   importedAt     DateTime @default(now())
-  expiresAt      DateTime?
+  expiresAt      DateTime
 
   @@unique([organizationId, cnpj])
   @@unique([organizationId, sourceName, externalId])
@@ -37,7 +37,7 @@ model ImportBatch {
   payloadHash    String
   insertedCount  Int
   createdAt      DateTime @default(now())
-  expiresAt      DateTime?
+  expiresAt      DateTime
 
   @@unique([organizationId, idempotencyKey])
   @@index([expiresAt])

@@ -64,13 +64,13 @@ export class CompanyController {
   }
 
   @Get()
-  async list(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: Array<{ id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: Date; expiresAt: Date | null }>; page: number; total: number }> {
+  async list(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: Array<{ id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: Date; expiresAt: Date }>; page: number; total: number }> {
     if (!z.uuid().safeParse(organizationId).success) throw new BadRequestException('Organização inválida');
     await this.access.requireMembership(organizationId, authorization);
     const parsed = listSchema.safeParse(query);
     if (!parsed.success) throw new BadRequestException('Filtros inválidos');
     const { city, segment, page } = parsed.data;
-    const where: Prisma.CompanyWhereInput = { organizationId, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }], ...(city ? { city: { contains: city, mode: 'insensitive' } } : {}), ...(segment ? { segment: { contains: segment, mode: 'insensitive' } } : {}) };
+    const where: Prisma.CompanyWhereInput = { organizationId, expiresAt: { gt: new Date() }, ...(city ? { city: { contains: city, mode: 'insensitive' } } : {}), ...(segment ? { segment: { contains: segment, mode: 'insensitive' } } : {}) };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.company.findMany({ where, orderBy: [{ importedAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * 20, take: 20 }),
       this.prisma.company.count({ where }),

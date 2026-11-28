@@ -1,6 +1,6 @@
 export interface Tokens { accessToken: string; refreshToken: string }
 export interface Organization { id: string; name: string; role: 'OWNER' | 'MEMBER' }
-export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: string; expiresAt: string | null }
+export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: string; expiresAt: string }
 export interface CompanyInput { name: string; city: string; state: string; segment: string; cnpj?: string; externalId?: string; website?: string }
 
 export class ApiError extends Error {

@@ -15,7 +15,7 @@ O Compose executa a rotina ao iniciar e depois a cada 24 horas em um contêiner 
 ## Limites e riscos
 
 - O intervalo de 1 a 365 dias é um limite técnico, não uma determinação legal. A escolha concreta e o prazo de auditoria precisam de aprovação jurídica e operacional antes de produção.
-- Registros anteriores a esta migration ficam com expiração nula. Não recebem prazo presumido; exigem decisão documentada de migração ou exclusão.
+- A migration seguinte atribui aos registros anteriores uma janela de 30 dias contada da aplicação da migration e torna o vencimento obrigatório no banco. O prazo excepcional permite revisão operacional antes da exclusão automática. Quem operar a implantação deve avaliar os registros legados e antecipar a exclusão quando exigido pela fonte, finalidade ou legislação. Não há renovação automática ao fim da janela.
 - Deduplicação conserva o primeiro registro. Uma nova importação com o mesmo identificador não renova a expiração do registro antigo.
 - A exclusão física ocorre na execução seguinte da rotina; a busca já omite registros vencidos. Backups e réplicas exigem política própria de expurgo.
 - A rotina não implementa supressão de reimportações, atendimento individual a titulares ou exportação de dados.
