@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, Building2, LogOut, Search, ShieldCheck, Sparkles } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
-import { api, ApiError, Tokens } from './api';
+import { api, ApiError, session, Tokens } from './api';
 import { DiscoveryPanel } from './DiscoveryPanel';
 import { SessionsPanel } from './SessionsPanel';
 import { SecurityActivityPanel } from './SecurityActivityPanel';
@@ -22,16 +22,19 @@ export function App(): React.JSX.Element {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
+  useEffect(() => session.subscribe((next) => {
+    if (!next) queryClient.clear();
+    setTokens(next);
+  }), [queryClient]);
+
   async function signOut(): Promise<void> {
-    if (tokens) await api.logout(tokens.refreshToken).catch(() => undefined);
-    setTokens(null);
-    queryClient.clear();
+    await session.signOut();
     navigate('/entrar');
   }
 
   return <Routes>
-    <Route path="/entrar" element={tokens ? <Navigate to="/" replace /> : <AuthPage mode="login" onLogin={setTokens} />} />
-    <Route path="/criar-conta" element={tokens ? <Navigate to="/" replace /> : <AuthPage mode="register" onLogin={setTokens} />} />
+    <Route path="/entrar" element={tokens ? <Navigate to="/" replace /> : <AuthPage mode="login" onLogin={session.set.bind(session)} />} />
+    <Route path="/criar-conta" element={tokens ? <Navigate to="/" replace /> : <AuthPage mode="register" onLogin={session.set.bind(session)} />} />
     <Route path="/" element={tokens ? <Dashboard accessToken={tokens.accessToken} onSignOut={signOut} /> : <Navigate to="/entrar" replace />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;

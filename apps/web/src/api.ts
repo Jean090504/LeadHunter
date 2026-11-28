@@ -1,3 +1,5 @@
+import { BrowserSession } from './session';
+
 export interface Tokens { accessToken: string; refreshToken: string }
 export interface Organization { id: string; name: string; role: 'OWNER' | 'MEMBER' }
 export interface ActiveSession { id: string; createdAt: string; expiresAt: string; current: boolean }
@@ -12,12 +14,21 @@ export class ApiError extends Error {
   constructor(public readonly status: number, message: string) { super(message); }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, options: RequestInit = {}, retry = true): Promise<T> {
+  const headers = new Headers(options.headers);
+  const authenticated = headers.has('Authorization');
+  const sentToken = authenticated ? await session.accessToken() : null;
+  if (sentToken) headers.set('Authorization', `Bearer ${sentToken}`);
+  headers.set('Content-Type', 'application/json');
   let response: Response;
   try {
-    response = await fetch(`/api/v1${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
+    response = await fetch(`/api/v1${path}`, { ...options, headers });
   } catch {
     throw new ApiError(0, 'Não foi possível conectar ao servidor.');
+  }
+  if (response.status === 401 && sentToken && retry) {
+    const replacement = await session.afterUnauthorized(sentToken);
+    if (replacement) return request<T>(path, options, false);
   }
   const body: unknown = await response.json();
   if (!response.ok) {
@@ -26,6 +37,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
   return body as T;
 }
+
+export const session = new BrowserSession(
+  (refreshToken) => request<Tokens>('/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
+  (refreshToken) => request('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
+);
 
 export const api = {
   register: (email: string, password: string): Promise<{ id: string; email: string }> => request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
