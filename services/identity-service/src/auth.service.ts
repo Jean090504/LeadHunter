@@ -1,7 +1,7 @@
 import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { hash, verify } from 'argon2';
 import { SignJWT, jwtVerify } from 'jose';
-import { Prisma } from '@prisma/client';
+import { Prisma } from './generated/client';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from './prisma.service';
 
