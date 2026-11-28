@@ -10,7 +10,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "retention:run": "tsx src/retention.main.ts",
-    "osm:extract": "tsx src/osm-extract.main.ts"
+    "osm:extract": "tsx src/osm-extract.main.ts",
+    "osm:catalog:import": "tsx src/osm-catalog.main.ts"
   },
   "dependencies": {
     "@fastify/helmet": "^13.0.0",

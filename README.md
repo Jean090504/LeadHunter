@@ -22,4 +22,4 @@ Com Docker disponível, defina senhas próprias em `.env` e execute `docker comp
 
 ## Próximo incremento
 
-Preparar catálogo OSM separado com atribuição visível, atualização e retenção próprias. Prosseguir com direitos individuais, recuperação de senha, verificação de e-mail e proteção distribuída contra abuso. A revisão jurídica da ODbL precede a publicação comercial de resultados OSM.
+Concluir a revisão jurídica da ODbL e preparar exibição com atribuição visível antes de usar o catálogo OSM na descoberta comercial. Prosseguir com direitos individuais, recuperação de senha, verificação de e-mail e proteção distribuída contra abuso. O catálogo OSM interno já possui importação local e retenção próprias, mas não é exposto no produto.
