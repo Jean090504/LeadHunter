@@ -4,7 +4,7 @@ export interface Tokens { accessToken: string; refreshToken: string }
 export interface Organization { id: string; name: string; role: 'OWNER' | 'MEMBER' }
 export interface ActiveSession { id: string; createdAt: string; expiresAt: string; current: boolean }
 export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'ALL_SESSIONS_REVOKED' | 'REFRESH_REUSE_DETECTED' | 'PASSWORD_CHANGED'; createdAt: string }
-export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: string; expiresAt: string }
+export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; sourceUrl: string | null; importedAt: string; expiresAt: string }
 export interface CompanyInput { name: string; city: string; state: string; segment: string; cnpj?: string; externalId?: string; website?: string }
 export type IdentityExportSection = 'profile' | 'memberships' | 'sessions' | 'security-events';
 export type DiscoveryExportSection = 'companies' | 'batches' | 'erasures';
@@ -57,9 +57,9 @@ export const api = {
   organizations: (accessToken: string): Promise<Organization[]> => request('/organizations', { headers: { Authorization: `Bearer ${accessToken}` } }),
   createOrganization: (accessToken: string, name: string): Promise<Organization> => request('/organizations', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ name }) }),
   companies: (accessToken: string, organizationId: string, filters: { city?: string; state?: string; segment?: string; page?: number }): Promise<{ items: Company[]; total: number; page: number }> => request(`/organizations/${organizationId}/companies?${new URLSearchParams(Object.entries(filters).filter(([, value]) => Boolean(value)).map(([key, value]) => [key, String(value)])).toString()}`, { headers: { Authorization: `Bearer ${accessToken}` } }),
-  importCompanies: (accessToken: string, organizationId: string, sourceName: string, rightsConfirmed: boolean, retentionDays: number, idempotencyKey: string, companies: CompanyInput[]): Promise<{ insertedCount: number; replayed: boolean }> => {
+  importCompanies: (accessToken: string, organizationId: string, sourceName: string, rightsConfirmed: boolean, retentionDays: number, idempotencyKey: string, companies: CompanyInput[], sourceUrl?: string): Promise<{ insertedCount: number; replayed: boolean }> => {
     if (!rightsConfirmed) return Promise.reject(new ApiError(400, 'Confirme os direitos de uso dos dados antes de importar.'));
-    return request(`/organizations/${organizationId}/companies/import`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ sourceName, rightsConfirmed, retentionDays, idempotencyKey, companies }) });
+    return request(`/organizations/${organizationId}/companies/import`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ sourceName, sourceUrl, rightsConfirmed, retentionDays, idempotencyKey, companies }) });
   },
   suppressCompany: (accessToken: string, organizationId: string, company: Company, retentionDays: number): Promise<{ deletedCompanies: number; expiresAt: string }> => request(`/organizations/${organizationId}/companies/suppressions`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(company.cnpj ? { cnpj: company.cnpj, retentionDays } : { sourceName: company.sourceName, externalId: company.externalId, retentionDays }) }),
   eraseCompanies: (accessToken: string, organizationId: string): Promise<{ deletedCompanies: number; deletedBatches: number }> => request(`/organizations/${organizationId}/companies`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ confirmOrganizationId: organizationId }) }),

@@ -22,7 +22,7 @@ describe.skipIf(!databaseUrl)('importação com PostgreSQL real', () => {
   const controller = new CompanyController(access, prisma, new SuppressionService());
   const exporter = new CompanyExportController(access, new CompanyExportService(prisma));
   const company = { name: 'Empresa fixture', city: 'Recife', state: 'PE', segment: 'Serviços', externalId: 'fixture-1' };
-  const batch = { sourceName: 'Fonte fixture de teste', rightsConfirmed: true, retentionDays: 90, idempotencyKey: crypto.randomUUID(), companies: [company] };
+  const batch = { sourceName: 'Fonte fixture de teste', sourceUrl: 'https://example.org/fonte', rightsConfirmed: true, retentionDays: 90, idempotencyKey: crypto.randomUUID(), companies: [company] };
 
   beforeAll(async () => { await prisma.$connect(); });
   afterAll(async () => {
@@ -40,6 +40,7 @@ describe.skipIf(!databaseUrl)('importação com PostgreSQL real', () => {
     const listed = await controller.list(firstOrganization, `Bearer ${firstOrganization}`, { city: 'rec', segment: 'serv' });
     expect(listed.total).toBe(1);
     expect(listed.items[0]?.sourceName).toBe(batch.sourceName);
+    expect(listed.items[0]?.sourceUrl).toBe(batch.sourceUrl);
     expect(listed.items[0]?.expiresAt).toBeInstanceOf(Date);
     expect((await controller.list(firstOrganization, `Bearer ${firstOrganization}`, { city: 'rec', state: 'pe', segment: 'serv' })).total).toBe(1);
     expect((await controller.list(firstOrganization, `Bearer ${firstOrganization}`, { state: 'SP' })).total).toBe(0);
@@ -47,6 +48,9 @@ describe.skipIf(!databaseUrl)('importação com PostgreSQL real', () => {
     const audit = await prisma.importBatch.findUniqueOrThrow({ where: { organizationId_idempotencyKey: { organizationId: firstOrganization, idempotencyKey: batch.idempotencyKey } } });
     expect(audit.actorUserId).toMatch(/^[0-9a-f-]{36}$/);
     expect(audit.sourceName).toBe(batch.sourceName);
+    expect(audit.sourceUrl).toBe(batch.sourceUrl);
+    const exported = await exporter.page(firstOrganization, 'companies', `Bearer ${firstOrganization}`, {});
+    expect(exported.items[0]).toMatchObject({ sourceName: batch.sourceName, sourceUrl: batch.sourceUrl });
     expect((await controller.list(secondOrganization, `Bearer ${secondOrganization}`, {})).total).toBe(0);
     await expect(controller.list(firstOrganization, `Bearer ${secondOrganization}`, {})).rejects.toBeInstanceOf(ForbiddenException);
   });
@@ -54,6 +58,18 @@ describe.skipIf(!databaseUrl)('importação com PostgreSQL real', () => {
   it('rejeita lote com identificador duplicado', async () => {
     await expect(controller.import(secondOrganization, `Bearer ${secondOrganization}`, { ...batch, companies: [company, company] })).rejects.toThrow();
     await expect(controller.import(secondOrganization, `Bearer ${secondOrganization}`, { ...batch, retentionDays: 0 })).rejects.toThrow();
+    for (const sourceUrl of ['http://example.org/fonte', 'https://user:pass@example.org/fonte', 'https://example.org/fonte?token=secret', 'https://example.org/fonte#trecho']) {
+      await expect(controller.import(secondOrganization, `Bearer ${secondOrganization}`, { ...batch, sourceUrl })).rejects.toThrow('Lote inválido');
+    }
+    const withoutUrl = { ...batch, sourceUrl: undefined, idempotencyKey: crypto.randomUUID() };
+    const isolatedOrganization = crypto.randomUUID();
+    try {
+      expect((await controller.import(isolatedOrganization, `Bearer ${isolatedOrganization}`, withoutUrl)).insertedCount).toBe(1);
+      expect((await controller.list(isolatedOrganization, `Bearer ${isolatedOrganization}`, {})).items[0]?.sourceUrl).toBeNull();
+    } finally {
+      await prisma.importBatch.deleteMany({ where: { organizationId: isolatedOrganization } });
+      await prisma.company.deleteMany({ where: { organizationId: isolatedOrganization } });
+    }
   });
 
   it('exclui dados da organização sem alcançar outra', async () => {

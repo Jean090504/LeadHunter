@@ -14,6 +14,11 @@ const companySchema = z.object({
 }).refine((value) => Boolean(value.cnpj || value.externalId));
 const importSchema = z.object({
   sourceName: z.string().trim().min(2).max(120),
+  // O link é declarado pelo importador; não há acesso de rede ou validação da licença.
+  sourceUrl: z.url().max(500).refine((value) => {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash;
+  }).optional(),
   rightsConfirmed: z.literal(true),
   retentionDays: z.number().int().min(1).max(365),
   idempotencyKey: z.uuid(),
@@ -57,10 +62,10 @@ export class CompanyController {
         const suppressed = await tx.companySuppression.findMany({ where: { organizationId, identifierHash: { in: [...keys].map((key) => this.suppression.hash(key)) }, expiresAt: { gt: new Date() } }, select: { identifierHash: true } });
         const suppressedHashes = new Set(suppressed.map((item) => item.identifierHash));
         const inserted = await tx.company.createMany({
-          data: input.companies.filter((company) => ![company.cnpj && this.suppression.companyIdentifier(company.cnpj), company.externalId && this.suppression.sourceIdentifier(input.sourceName, company.externalId)].filter((key): key is string => Boolean(key)).some((key) => suppressedHashes.has(this.suppression.hash(key)))).map((company) => ({ ...company, organizationId, sourceName: input.sourceName, expiresAt })),
+          data: input.companies.filter((company) => ![company.cnpj && this.suppression.companyIdentifier(company.cnpj), company.externalId && this.suppression.sourceIdentifier(input.sourceName, company.externalId)].filter((key): key is string => Boolean(key)).some((key) => suppressedHashes.has(this.suppression.hash(key)))).map((company) => ({ ...company, organizationId, sourceName: input.sourceName, sourceUrl: input.sourceUrl, expiresAt })),
           skipDuplicates: true,
         });
-        await tx.importBatch.create({ data: { organizationId, actorUserId, sourceName: input.sourceName, idempotencyKey: input.idempotencyKey, payloadHash, insertedCount: inserted.count, expiresAt } });
+        await tx.importBatch.create({ data: { organizationId, actorUserId, sourceName: input.sourceName, sourceUrl: input.sourceUrl, idempotencyKey: input.idempotencyKey, payloadHash, insertedCount: inserted.count, expiresAt } });
         return { insertedCount: inserted.count, replayed: false };
       });
     } catch (error) {
@@ -106,7 +111,7 @@ export class CompanyController {
   }
 
   @Get()
-  async list(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: Array<{ id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: Date; expiresAt: Date }>; page: number; total: number }> {
+  async list(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: Array<{ id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; sourceUrl: string | null; importedAt: Date; expiresAt: Date }>; page: number; total: number }> {
     if (!z.uuid().safeParse(organizationId).success) throw new BadRequestException('Organização inválida');
     await this.access.requireMembership(organizationId, authorization);
     const parsed = listSchema.safeParse(query);

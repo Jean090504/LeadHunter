@@ -19,6 +19,7 @@ model Company {
   externalId     String?
   website        String?
   sourceName     String
+  sourceUrl      String?
   importedAt     DateTime @default(now())
   expiresAt      DateTime
 
@@ -34,6 +35,7 @@ model ImportBatch {
   organizationId String
   actorUserId    String?
   sourceName     String?
+  sourceUrl      String?
   idempotencyKey String
   payloadHash    String
   insertedCount  Int

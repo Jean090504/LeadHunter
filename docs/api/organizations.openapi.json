@@ -32,18 +32,18 @@
         "anyOf": [{ "required": ["cnpj"] }, { "required": ["externalId"] }]
       },
       "Company": {
-        "type": "object", "required": ["id", "name", "city", "state", "segment", "cnpj", "externalId", "website", "sourceName", "importedAt", "expiresAt"],
+        "type": "object", "required": ["id", "name", "city", "state", "segment", "cnpj", "externalId", "website", "sourceName", "sourceUrl", "importedAt", "expiresAt"],
         "properties": {
           "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" }, "city": { "type": "string" },
           "state": { "type": "string" }, "segment": { "type": "string" },
           "cnpj": { "type": ["string", "null"] }, "externalId": { "type": ["string", "null"] }, "website": { "type": ["string", "null"] },
-          "sourceName": { "type": "string" }, "importedAt": { "type": "string", "format": "date-time" }, "expiresAt": { "type": "string", "format": "date-time" }
+          "sourceName": { "type": "string" }, "sourceUrl": { "type": ["string", "null"], "format": "uri" }, "importedAt": { "type": "string", "format": "date-time" }, "expiresAt": { "type": "string", "format": "date-time" }
         }
       },
       "ImportBatch": {
-        "type": "object", "required": ["id", "sourceName", "insertedCount", "createdAt", "expiresAt"],
+        "type": "object", "required": ["id", "sourceName", "sourceUrl", "insertedCount", "createdAt", "expiresAt"],
         "properties": {
-          "id": { "type": "string", "format": "uuid" }, "sourceName": { "type": ["string", "null"] },
+          "id": { "type": "string", "format": "uuid" }, "sourceName": { "type": ["string", "null"] }, "sourceUrl": { "type": ["string", "null"], "format": "uri" },
           "insertedCount": { "type": "integer" }, "createdAt": { "type": "string", "format": "date-time" }, "expiresAt": { "type": "string", "format": "date-time" }
         }
       },
@@ -113,7 +113,7 @@
         "summary": "Importar empresas de fonte autorizada", "description": "Exige associação à organização. A declaração de direitos é feita pelo importador; o sistema não verifica a licença.",
         "parameters": [{ "$ref": "#/components/parameters/OrganizationId" }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["sourceName", "rightsConfirmed", "retentionDays", "idempotencyKey", "companies"], "properties": {
-          "sourceName": { "type": "string", "minLength": 2, "maxLength": 120 }, "rightsConfirmed": { "const": true },
+          "sourceName": { "type": "string", "minLength": 2, "maxLength": 120 }, "sourceUrl": { "type": "string", "format": "uri", "maxLength": 500, "pattern": "^https://", "description": "Opcional. Sem credenciais, parâmetros de consulta ou fragmentos; link declarado pelo importador e não verificado." }, "rightsConfirmed": { "const": true },
           "retentionDays": { "type": "integer", "minimum": 1, "maximum": 365 }, "idempotencyKey": { "type": "string", "format": "uuid" },
           "companies": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/components/schemas/CompanyInput" } }
         } } } } },
