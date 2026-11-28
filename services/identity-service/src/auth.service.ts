@@ -11,6 +11,8 @@ export interface ActiveSession { id: string; createdAt: Date; expiresAt: Date; c
 export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'ALL_SESSIONS_REVOKED' | 'REFRESH_REUSE_DETECTED' | 'PASSWORD_CHANGED'; createdAt: Date }
 
 const REFRESH_LIFETIME_DAYS = 30;
+// Hash Argon2id de uma senha fictícia pública; mantém o custo de verificação quando o e-mail não existe.
+const UNKNOWN_USER_PASSWORD_HASH = '$argon2id$v=19$m=65536,t=3,p=4$GlGjDu5+K7ItXcYDd/l9dA$i9cEsoztE7pPMV3bHDOnlrj7mcPXVJTCKonltXiyXpk';
 
 function fingerprint(token: string): string {
   return createHash('sha256').update(token).digest('hex');
@@ -45,7 +47,9 @@ export class AuthService {
 
   async login(email: string, password: string): Promise<TokenPair> {
     const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
-    if (!user || !(await verify(user.passwordHash, password))) throw new UnauthorizedException('Credenciais inválidas');
+    const passwordHash = user?.passwordHash ?? UNKNOWN_USER_PASSWORD_HASH;
+    const passwordValid = await verify(passwordHash, password);
+    if (!user || !passwordValid) throw new UnauthorizedException('Credenciais inválidas');
     const refreshToken = newRefreshToken();
     const session = await this.prisma.$transaction(async (tx) => {
       // A leitura bloqueante serializa login com ações que revogam todas as sessões da conta.
