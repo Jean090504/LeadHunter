@@ -19,5 +19,5 @@ O serviço valida a associação do usuário à organização por uma rota espec
 - A confirmação de direitos é uma declaração do usuário, não uma verificação jurídica. Fontes externas devem passar por análise de termos, base legal e retenção antes de conectores automáticos.
 - Lotes são síncronos e limitados; arquivos grandes precisarão de trabalho assíncrono, orçamento e observabilidade.
 - O primeiro registro prevalece quando há identificador duplicado; atualização e múltiplas evidências exigem modelo próprio de proveniência.
-- Ainda não existe retenção automática, exclusão por titular individual ou exportação; a exclusão disponível cobre o conjunto de dados de descoberta de uma organização. Isso impede classificar o serviço como pronto para produção LGPD.
+- A retenção automática foi adicionada depois no [ADR 0004](./0004-retencao-descoberta.md). Ainda faltam exclusão por titular individual, supressão de reimportações e exportação; isso impede classificar o serviço como pronto para produção LGPD.
 - A checagem de associação em identidade usa chamada HTTP interna. Antes de escala, avaliar projeção de permissões por eventos e revogação consistente.

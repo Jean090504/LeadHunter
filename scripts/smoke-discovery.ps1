@@ -11,7 +11,7 @@ try {
   $headers = @{ Authorization = 'Bearer ' + $tokens.accessToken }
   $organization = Invoke-RestMethod -Method Post -Uri "$base/organizations" -Headers $headers -ContentType 'application/json' -Body (@{ name = 'Organização fixture de teste' } | ConvertTo-Json)
   $organizationId = $organization.id
-  $batch = @{ sourceName = 'Fonte fixture de teste'; rightsConfirmed = $true; idempotencyKey = [guid]::NewGuid().ToString(); companies = @(@{ name = 'Empresa fixture'; city = 'Recife'; state = 'PE'; segment = 'Serviços'; externalId = 'http-fixture-1' }) } | ConvertTo-Json -Depth 6
+  $batch = @{ sourceName = 'Fonte fixture de teste'; rightsConfirmed = $true; retentionDays = 90; idempotencyKey = [guid]::NewGuid().ToString(); companies = @(@{ name = 'Empresa fixture'; city = 'Recife'; state = 'PE'; segment = 'Serviços'; externalId = 'http-fixture-1' }) } | ConvertTo-Json -Depth 6
   $import = Invoke-RestMethod -Method Post -Uri "$base/organizations/$organizationId/companies/import" -Headers $headers -ContentType 'application/json' -Body $batch
   $list = Invoke-RestMethod -Method Get -Uri "$base/organizations/$organizationId/companies?city=Recife" -Headers $headers
   $replay = Invoke-RestMethod -Method Post -Uri "$base/organizations/$organizationId/companies/import" -Headers $headers -ContentType 'application/json' -Body $batch

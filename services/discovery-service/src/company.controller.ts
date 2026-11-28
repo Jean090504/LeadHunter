@@ -14,6 +14,7 @@ const companySchema = z.object({
 const importSchema = z.object({
   sourceName: z.string().trim().min(2).max(120),
   rightsConfirmed: z.literal(true),
+  retentionDays: z.number().int().min(1).max(365),
   idempotencyKey: z.uuid(),
   companies: z.array(companySchema).min(1).max(100),
 });
@@ -28,7 +29,7 @@ export class CompanyController {
     if (!z.uuid().safeParse(organizationId).success) throw new BadRequestException('Organização inválida');
     const { userId: actorUserId } = await this.access.requireMembership(organizationId, authorization);
     const parsed = importSchema.safeParse(body);
-    if (!parsed.success) throw new BadRequestException('Lote inválido: confira origem, direitos, identificadores e limite de 100 empresas');
+    if (!parsed.success) throw new BadRequestException('Lote inválido: confira origem, direitos, retenção de 1 a 365 dias, identificadores e limite de 100 empresas');
     const input = parsed.data;
     const keys = new Set<string>();
     for (const company of input.companies) {
@@ -44,11 +45,12 @@ export class CompanyController {
     }
     try {
       return await this.prisma.$transaction(async (tx) => {
+        const expiresAt = new Date(Date.now() + input.retentionDays * 24 * 60 * 60 * 1000);
         const inserted = await tx.company.createMany({
-          data: input.companies.map((company) => ({ ...company, organizationId, sourceName: input.sourceName })),
+          data: input.companies.map((company) => ({ ...company, organizationId, sourceName: input.sourceName, expiresAt })),
           skipDuplicates: true,
         });
-        await tx.importBatch.create({ data: { organizationId, actorUserId, sourceName: input.sourceName, idempotencyKey: input.idempotencyKey, payloadHash, insertedCount: inserted.count } });
+        await tx.importBatch.create({ data: { organizationId, actorUserId, sourceName: input.sourceName, idempotencyKey: input.idempotencyKey, payloadHash, insertedCount: inserted.count, expiresAt } });
         return { insertedCount: inserted.count, replayed: false };
       });
     } catch (error) {
@@ -62,13 +64,13 @@ export class CompanyController {
   }
 
   @Get()
-  async list(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: Array<{ id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: Date }>; page: number; total: number }> {
+  async list(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: Array<{ id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: Date; expiresAt: Date | null }>; page: number; total: number }> {
     if (!z.uuid().safeParse(organizationId).success) throw new BadRequestException('Organização inválida');
     await this.access.requireMembership(organizationId, authorization);
     const parsed = listSchema.safeParse(query);
     if (!parsed.success) throw new BadRequestException('Filtros inválidos');
     const { city, segment, page } = parsed.data;
-    const where: Prisma.CompanyWhereInput = { organizationId, ...(city ? { city: { contains: city, mode: 'insensitive' } } : {}), ...(segment ? { segment: { contains: segment, mode: 'insensitive' } } : {}) };
+    const where: Prisma.CompanyWhereInput = { organizationId, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }], ...(city ? { city: { contains: city, mode: 'insensitive' } } : {}), ...(segment ? { segment: { contains: segment, mode: 'insensitive' } } : {}) };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.company.findMany({ where, orderBy: [{ importedAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * 20, take: 20 }),
       this.prisma.company.count({ where }),
