@@ -30,6 +30,7 @@ Atualizado em 2026-11-28.
 - Troca autenticada de senha com revogação de todas as sessões e auditoria mínima; login e refresh são serializados com a troca por conta no PostgreSQL.
 - Contrato OpenAPI 3.1 das dez rotas de autenticação do gateway, com verificação automática de caminhos e referências no lint.
 - Revogação total das sessões próprias, inclusive a atual, pela identidade, gateway e interface, com evento mínimo de auditoria.
+- Contrato OpenAPI 3.1 das sete operações de organizações e descoberta; lint verifica as 17 operações atuais do gateway.
 
 ## Em desenvolvimento
 
@@ -38,7 +39,7 @@ Atualizado em 2026-11-28.
 ## Pendente
 
 - Descoberta automática por provedor autorizado, inteligência digital, CRM, automação e preparação operacional; completar gateway e interface para produção.
-- Completar contratos OpenAPI de organizações e descoberta, eventos e integrações autorizadas quando os fluxos correspondentes forem implementados.
+- Definir contratos de eventos e integrações autorizadas quando os fluxos correspondentes forem implementados; detalhar os formatos de exportação de identidade por seção.
 - A avaliação inicial de OSM em `docs/integrations/openstreetmap.md` desaconselha instâncias públicas como fonte operacional do SaaS; escolher provedor contratado, instância própria ou importação autorizada.
 - Validar juridicamente fontes, termos, base legal e retenção antes de coletar dados reais.
 
@@ -149,3 +150,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: `POST /api/v1/auth/sessions/revoke-all` exige sessão ativa e revoga todas as sessões da própria conta, inclusive a atual. Login e refresh são serializados pelo bloqueio da linha do usuário. A operação grava apenas um evento `ALL_SESSIONS_REVOKED`; gateway, interface e OpenAPI foram atualizados. ADR 0013 registra efeitos e limites.
 - Verificações: migration `20261128000006_all_sessions_revoked_event` aplicada em `identity_test` e `identity`; lint, typecheck, build e 26 testes passaram com PostgreSQL local. O teste HTTP confirmou invalidação dos access tokens e refresh tokens, auditoria única e preservação de outra conta. Não houve dependência nem variável de ambiente nova.
 - Limites: quem conhece a senha pode iniciar nova sessão após a revogação; diante de suspeita de comprometimento da senha, use também a troca de senha. O Compose completo permanece sem teste neste ambiente.
+
+## Incremento de contrato OpenAPI de organizações e descoberta — 2026-11-28
+
+- Concluído: especificação OpenAPI 3.1 para as sete operações atuais de organizações e descoberta no gateway. Inclui papéis de acesso, entrada de importação, filtros, supressão, exclusão e exportação. O verificador do lint compara as 17 operações atuais do gateway e resolve referências dos dois contratos.
+- Verificações: lint e conferência das 17 rotas passaram; typecheck, build e 26 testes passaram com PostgreSQL local. Não houve alteração de API, dependência, migration ou variável de ambiente.
+- Limites: o contrato descreve apenas o fluxo manual existente; pesquisas externas e eventos assíncronos ainda não têm contratos porque não foram implementados. A checagem automática cobre caminhos, métodos e referências, não todos os esquemas de resposta. Docker/Compose completo segue sem validação neste ambiente.

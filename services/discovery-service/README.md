@@ -4,6 +4,8 @@ Importa empresas fornecidas por usuários com fonte e direitos de uso declarados
 
 ## Contrato inicial
 
+O [OpenAPI de organizações e descoberta](../../docs/api/organizations.openapi.json) descreve as rotas do gateway. Os detalhes abaixo explicam os limites de importação e retenção.
+
 `POST /api/v1/organizations/:organizationId/companies/import` recebe JSON com `sourceName`, `rightsConfirmed: true`, `retentionDays` (1 a 365), `idempotencyKey` UUID e `companies` (1 a 100). Cada empresa exige `name`, `city`, `state` (UF), `segment` e ao menos `cnpj` com 14 dígitos ou `externalId` da fonte. `website` HTTP(S) é opcional e não verificado. Resposta: `insertedCount` e `replayed`. Repetir a chave com payload diferente retorna 409.
 
 `GET /api/v1/organizations/:organizationId/companies?city=&segment=&page=1` retorna `items`, `total` e `page`, 20 itens por página. As duas rotas requerem Bearer token com associação à organização. O gateway expõe os mesmos caminhos.

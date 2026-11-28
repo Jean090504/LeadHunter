@@ -8,7 +8,7 @@ A fundação arquitetural foi iniciada. O [serviço de identidade](./services/id
 
 ## Arquitetura inicial
 
-O [contrato OpenAPI de autenticação](./docs/api/auth.openapi.json) descreve as rotas já expostas pelo gateway. As demais rotas ainda precisam de contrato formal.
+Os contratos OpenAPI de [autenticação](./docs/api/auth.openapi.json) e [organizações e descoberta](./docs/api/organizations.openapi.json) descrevem as rotas já expostas pelo gateway.
 
 Monorepo com `pnpm` e TypeScript estrito. A separação prevista é: frontend React; gateway NestJS/Fastify; serviços de identidade, descoberta, inteligência digital e CRM; PostgreSQL por domínio; RabbitMQ para trabalho demorado; Redis para dados transitórios. A automação começa como módulo isolado até justificar serviço próprio. As decisões estão em [ADR 0001](./docs/adr/0001-arquitetura-inicial.md).
 
