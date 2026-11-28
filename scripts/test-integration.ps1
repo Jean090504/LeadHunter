@@ -21,5 +21,6 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $env:DATABASE_URL = $env:TEST_DISCOVERY_DATABASE_URL
 corepack pnpm --filter @leadhunter/discovery-service exec prisma migrate deploy
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
 corepack pnpm test
 exit $LASTEXITCODE
