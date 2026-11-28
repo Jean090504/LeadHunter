@@ -22,4 +22,4 @@ Com Docker disponível, defina senhas próprias em `.env` e execute `docker comp
 
 ## Próximo incremento
 
-Ampliar a cobertura do extrato OSM com associação verificável de cidade e UF e preparar catálogo separado com atribuição visível. Prosseguir com direitos individuais, recuperação de senha, verificação de e-mail e proteção distribuída contra abuso. A revisão jurídica da ODbL precede a publicação comercial de resultados OSM.
+Preparar catálogo OSM separado com atribuição visível, atualização e retenção próprias. Prosseguir com direitos individuais, recuperação de senha, verificação de e-mail e proteção distribuída contra abuso. A revisão jurídica da ODbL precede a publicação comercial de resultados OSM.
