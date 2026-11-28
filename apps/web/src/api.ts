@@ -1,6 +1,6 @@
 export interface Tokens { accessToken: string; refreshToken: string }
 export interface Organization { id: string; name: string; role: 'OWNER' | 'MEMBER' }
-export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: string }
+export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: string; expiresAt: string | null }
 export interface CompanyInput { name: string; city: string; state: string; segment: string; cnpj?: string; externalId?: string; website?: string }
 
 export class ApiError extends Error {
@@ -29,6 +29,6 @@ export const api = {
   organizations: (accessToken: string): Promise<Organization[]> => request('/organizations', { headers: { Authorization: `Bearer ${accessToken}` } }),
   createOrganization: (accessToken: string, name: string): Promise<Organization> => request('/organizations', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ name }) }),
   companies: (accessToken: string, organizationId: string, filters: { city?: string; segment?: string; page?: number }): Promise<{ items: Company[]; total: number; page: number }> => request(`/organizations/${organizationId}/companies?${new URLSearchParams(Object.entries(filters).filter(([, value]) => Boolean(value)).map(([key, value]) => [key, String(value)])).toString()}`, { headers: { Authorization: `Bearer ${accessToken}` } }),
-  importCompanies: (accessToken: string, organizationId: string, sourceName: string, companies: CompanyInput[]): Promise<{ insertedCount: number; replayed: boolean }> => request(`/organizations/${organizationId}/companies/import`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ sourceName, rightsConfirmed: true, idempotencyKey: crypto.randomUUID(), companies }) }),
+  importCompanies: (accessToken: string, organizationId: string, sourceName: string, retentionDays: number, companies: CompanyInput[]): Promise<{ insertedCount: number; replayed: boolean }> => request(`/organizations/${organizationId}/companies/import`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ sourceName, rightsConfirmed: true, retentionDays, idempotencyKey: crypto.randomUUID(), companies }) }),
   eraseCompanies: (accessToken: string, organizationId: string): Promise<{ deletedCompanies: number; deletedBatches: number }> => request(`/organizations/${organizationId}/companies`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ confirmOrganizationId: organizationId }) }),
 };

@@ -4,7 +4,7 @@ Plataforma em desenvolvimento para descobrir empresas reais, registrar evidênci
 
 ## Estado atual
 
-A fundação arquitetural foi iniciada. O [serviço de identidade](./services/identity-service/README.md), o [gateway](./services/api-gateway/README.md), o [serviço de descoberta](./services/discovery-service/README.md) e a [interface web](./apps/web/README.md) permitem cadastro, login, organizações e importação de empresas fornecidas pelo usuário. As migrations foram validadas com PostgreSQL local. Não há busca externa automática nem análise de presença digital. Nenhum dado de empresa deve ser apresentado como resultado real sem fonte autorizada, data de coleta e restrições de uso.
+A fundação arquitetural foi iniciada. O [serviço de identidade](./services/identity-service/README.md), o [gateway](./services/api-gateway/README.md), o [serviço de descoberta](./services/discovery-service/README.md) e a [interface web](./apps/web/README.md) permitem cadastro, login, organizações e importação de empresas fornecidas pelo usuário. As migrations foram validadas com PostgreSQL local. A importação exige prazo de retenção; o Compose executa a limpeza periódica. Não há busca externa automática nem análise de presença digital. Nenhum dado de empresa deve ser apresentado como resultado real sem fonte autorizada, data de coleta e restrições de uso.
 
 ## Arquitetura inicial
 
@@ -20,4 +20,4 @@ Com Docker disponível, defina senhas próprias em `.env` e execute `docker comp
 
 ## Próximo incremento
 
-Endurecer sessões, adicionar retenção/exclusão e contratos OpenAPI. Para descoberta automática, selecionar fonte com licença, capacidade, atribuição e finalidade compatíveis.
+Endurecer sessões, implementar supressão e direitos individuais, e publicar contratos OpenAPI. Para descoberta automática, selecionar fonte com licença, capacidade, atribuição e finalidade compatíveis.
