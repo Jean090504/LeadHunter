@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  city           String
+  state          String
+  segment        String
+  cnpj           String?
+  externalId     String?
+  website        String?
+  sourceName     String
+  importedAt     DateTime @default(now())
+
+  @@unique([organizationId, cnpj])
+  @@unique([organizationId, sourceName, externalId])
+  @@index([organizationId, city, segment])
+}
+
+model ImportBatch {
+  id             String   @id @default(uuid())
+  organizationId String
+  actorUserId    String?
+  sourceName     String?
+  idempotencyKey String
+  payloadHash    String
+  insertedCount  Int
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, idempotencyKey])
+}
+
+model ErasureEvent {
+  id               String   @id @default(uuid())
+  organizationId   String
+  actorUserId      String
+  deletedCompanies Int
+  deletedBatches   Int
+  createdAt        DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}

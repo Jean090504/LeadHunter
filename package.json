@@ -1,0 +1,15 @@
+{
+  "name": "leadhunter-ai",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "lint": "eslint services apps",
+    "build": "corepack pnpm --recursive build",
+    "typecheck": "corepack pnpm --recursive typecheck",
+    "test": "corepack pnpm --recursive test"
+  },
+  "devDependencies": {
+    "eslint": "9.39.0",
+    "typescript-eslint": "8.74.0"
+  }
+}

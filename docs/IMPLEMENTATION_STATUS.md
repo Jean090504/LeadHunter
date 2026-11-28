@@ -1,0 +1,56 @@
+# Status de implementação
+
+Atualizado em 2026-11-28.
+
+## Concluído
+
+- Leitura do prompt e inventário do repositório: havia apenas `prompt.md`.
+- Definição inicial dos limites de domínio em `docs/adr/0001-arquitetura-inicial.md`.
+- Modelo inicial de ameaças em `docs/security/threat-model.md`.
+- Instruções para sessões futuras em `AGENTS.md`.
+- Workspace pnpm, serviço NestJS/Fastify de identidade, schema/migration Prisma e Compose inicial para PostgreSQL.
+- Repositório Git inicializado; CI com lint, typecheck, build, testes e validação do schema.
+- Rotas iniciais de cadastro, login, refresh, logout, criação e listagem de organizações; testes unitários de autenticação e escopo por usuário.
+- Gateway com rotas fixas e validação preliminar de JWT; interface web de cadastro, login e organizações sem dados fictícios.
+- Dockerfiles e Compose para web, gateway e identidade; Redis e RabbitMQ configurados em perfis opcionais.
+- Serviço de descoberta com banco PostgreSQL próprio, importação de lotes de até 100 empresas, proveniência declarada, auditoria inicial do importador, idempotência e deduplicação por identificador. Consulta por cidade/segmento com paginação e verificação de associação à organização em identidade.
+- Exclusão transacional dos dados de descoberta de uma organização por proprietário, com confirmação explícita e evento mínimo de auditoria.
+- Gateway com rotas fixas de descoberta e interface web de importação manual/listagem por organização. Clientes Prisma gerados por serviço para evitar sobrescrita.
+- ADR 0002 registra custo, segurança e limites da importação autorizada. CI e Compose incluem o novo serviço e banco. Teste HTTP de cadastro, organização, importação, filtro e repetição idempotente passou; fixtures removidas.
+
+## Em desenvolvimento
+
+- Endurecimento da identidade: rate limiting distribuído, revogação imediata de access token, recuperação de senha, verificação de e-mail e MFA.
+
+## Pendente
+
+- Descoberta automática por provedor autorizado, inteligência digital, CRM, automação e preparação operacional; completar gateway e interface para produção.
+- Definir contratos OpenAPI, eventos, migrations, política de retenção e integrações autorizadas quando os fluxos correspondentes forem implementados.
+- A avaliação inicial de OSM em `docs/integrations/openstreetmap.md` desaconselha instâncias públicas como fonte operacional do SaaS; escolher provedor contratado, instância própria ou importação autorizada.
+- Validar juridicamente fontes, termos, base legal e retenção antes de coletar dados reais.
+
+## Limitações e bloqueios externos
+
+- `docker` não está disponível no PATH; Corepack disponibilizou pnpm 12.23.0. PostgreSQL 17.12 instalado e ativo localmente. Credenciais locais estão em `.env` e `.env.admin.local`, ignorados pelo Git.
+- WSL também não está instalado; o Compose completo não pôde ser executado neste computador.
+- Não foram fornecidas credenciais externas; isso não impede a fundação, mas limita testes de integrações reais.
+- O repositório Git está inicializado, sem commits.
+- O navegador integrado não esteve disponível nesta etapa para validar visualmente a nova tela; build da interface passou.
+
+## Verificações
+
+- Inventário: `rg --files` encontrou somente `prompt.md` antes da fundação documental.
+- `corepack pnpm typecheck`: passou.
+- `corepack pnpm build`: passou.
+- `powershell -ExecutionPolicy Bypass -File scripts/test-integration.ps1`: 13 testes passaram, incluindo 3 testes com `discovery_test` para importação, idempotência, filtro, isolamento e exclusão. Frontend ainda sem testes automatizados.
+- `corepack pnpm lint`: passou.
+- `prisma validate`: passou com URL sintaticamente válida; não conecta ao banco.
+- Migrations aplicadas em `identity`, `identity_test`, `discovery` e `discovery_test`; `prisma migrate diff` não encontrou diferença entre o banco de descoberta e o schema após a migration de exclusão. A primeira tentativa inicial de identidade falhou por BOM no SQL gerado; arquivo corrigido e migration recuperada.
+- Smoke HTTP: gateway respondeu 401 para rota protegida sem token, 503 quando identidade estava indisponível e propagou 400 da validação de identidade. Um erro de injeção de dependências no modo de desenvolvimento foi corrigido.
+- Smoke HTTP com PostgreSQL: cadastro, login, criação/listagem de organização, refresh, detecção de reuso e revogação da família passaram. Conta de teste removida depois.
+- Fluxo visual no navegador: cadastro, acesso ao painel, criação de organização e logout passaram. Conta de teste removida depois.
+- Smoke HTTP de descoberta: importação, filtro, repetição idempotente, bloqueio de segunda conta para leitura/importação (403) e exclusão pelo proprietário passaram. Fixtures removidas.
+
+## Próxima etapa
+
+Validar contratos HTTP e auditoria, definir retenção/exclusão e endurecer sessão. Depois integrar descoberta automática somente com provedor cuja licença e capacidade sejam adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.

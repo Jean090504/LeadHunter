@@ -1,0 +1,34 @@
+export interface Tokens { accessToken: string; refreshToken: string }
+export interface Organization { id: string; name: string; role: 'OWNER' | 'MEMBER' }
+export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: string }
+export interface CompanyInput { name: string; city: string; state: string; segment: string; cnpj?: string; externalId?: string; website?: string }
+
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) { super(message); }
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
+  } catch {
+    throw new ApiError(0, 'Não foi possível conectar ao servidor.');
+  }
+  const body: unknown = await response.json();
+  if (!response.ok) {
+    const message = typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string' ? body.message : 'Não foi possível concluir a solicitação.';
+    throw new ApiError(response.status, message);
+  }
+  return body as T;
+}
+
+export const api = {
+  register: (email: string, password: string): Promise<{ id: string; email: string }> => request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  login: (email: string, password: string): Promise<Tokens> => request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  logout: (refreshToken: string): Promise<{ success: true }> => request('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
+  organizations: (accessToken: string): Promise<Organization[]> => request('/organizations', { headers: { Authorization: `Bearer ${accessToken}` } }),
+  createOrganization: (accessToken: string, name: string): Promise<Organization> => request('/organizations', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ name }) }),
+  companies: (accessToken: string, organizationId: string, filters: { city?: string; segment?: string; page?: number }): Promise<{ items: Company[]; total: number; page: number }> => request(`/organizations/${organizationId}/companies?${new URLSearchParams(Object.entries(filters).filter(([, value]) => Boolean(value)).map(([key, value]) => [key, String(value)])).toString()}`, { headers: { Authorization: `Bearer ${accessToken}` } }),
+  importCompanies: (accessToken: string, organizationId: string, sourceName: string, companies: CompanyInput[]): Promise<{ insertedCount: number; replayed: boolean }> => request(`/organizations/${organizationId}/companies/import`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ sourceName, rightsConfirmed: true, idempotencyKey: crypto.randomUUID(), companies }) }),
+  eraseCompanies: (accessToken: string, organizationId: string): Promise<{ deletedCompanies: number; deletedBatches: number }> => request(`/organizations/${organizationId}/companies`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ confirmOrganizationId: organizationId }) }),
+};

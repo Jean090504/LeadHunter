@@ -1,0 +1,70 @@
+import { BadRequestException, Body, Controller, Delete, Get, Headers, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { FastifyReply, FastifyRequest } from 'fastify';
+import { DiscoveryProxy } from './discovery-proxy.service';
+import { IdentityProxy } from './identity-proxy.service';
+
+@Controller()
+export class GatewayController {
+  constructor(@Inject(IdentityProxy) private readonly identity: IdentityProxy, @Inject(DiscoveryProxy) private readonly discovery: DiscoveryProxy) {}
+
+  private async send(method: 'GET' | 'POST', path: string, body: unknown, authorization: string | undefined, request: FastifyRequest, reply: FastifyReply): Promise<void> {
+    const result = await this.identity.forward(method, path, body, authorization, request.id);
+    reply.code(result.status).send(result.body);
+  }
+
+  @Post('auth/register')
+  register(@Body() body: unknown, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    return this.send('POST', '/api/v1/auth/register', body, undefined, request, reply);
+  }
+
+  @Post('auth/login')
+  login(@Body() body: unknown, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    return this.send('POST', '/api/v1/auth/login', body, undefined, request, reply);
+  }
+
+  @Post('auth/refresh')
+  refresh(@Body() body: unknown, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    return this.send('POST', '/api/v1/auth/refresh', body, undefined, request, reply);
+  }
+
+  @Post('auth/logout')
+  logout(@Body() body: unknown, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    return this.send('POST', '/api/v1/auth/logout', body, undefined, request, reply);
+  }
+
+  @Get('organizations')
+  async listOrganizations(@Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    await this.identity.authorize(authorization);
+    return this.send('GET', '/api/v1/organizations', undefined, authorization, request, reply);
+  }
+
+  @Post('organizations')
+  async createOrganization(@Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    await this.identity.authorize(authorization);
+    return this.send('POST', '/api/v1/organizations', body, authorization, request, reply);
+  }
+
+  @Get('organizations/:organizationId/companies')
+  async listCompanies(@Param('organizationId') organizationId: string, @Query() query: { city?: string; segment?: string; page?: string }, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+    await this.identity.authorize(authorization);
+    const result = await this.discovery.forward('GET', organizationId, query, undefined, authorization, request.id);
+    reply.code(result.status).send(result.body);
+  }
+
+  @Post('organizations/:organizationId/companies/import')
+  async importCompanies(@Param('organizationId') organizationId: string, @Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+    await this.identity.authorize(authorization);
+    const result = await this.discovery.forward('POST', organizationId, {}, body, authorization, request.id);
+    reply.code(result.status).send(result.body);
+  }
+
+  @Delete('organizations/:organizationId/companies')
+  async eraseCompanies(@Param('organizationId') organizationId: string, @Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+    await this.identity.authorize(authorization);
+    const result = await this.discovery.forward('DELETE', organizationId, {}, body, authorization, request.id);
+    reply.code(result.status).send(result.body);
+  }
+}

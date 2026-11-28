@@ -1,0 +1,30 @@
+# Identity Service
+
+Serviço de identidade do LeadHunter AI. Nesta etapa possui cadastro, login com senha Argon2id, JWT de acesso de 15 minutos, refresh token opaco com hash SHA-256 no banco, rotação de sessão e criação/listagem de organizações do usuário autenticado. O banco PostgreSQL é de propriedade deste serviço.
+
+## API atual
+
+| Método | Rota | Função |
+| --- | --- | --- |
+| POST | `/api/v1/auth/register` | Cadastra e-mail e senha de 12 a 128 caracteres |
+| POST | `/api/v1/auth/login` | Retorna token de acesso |
+| POST | `/api/v1/auth/refresh` | Consome refresh token e retorna novo par de tokens |
+| POST | `/api/v1/auth/logout` | Revoga o refresh token recebido |
+| POST | `/api/v1/organizations` | Cria organização com o usuário como `OWNER` |
+| GET | `/api/v1/organizations` | Lista somente organizações do usuário |
+
+As rotas de organização exigem `Authorization: Bearer <token>`. Dados inválidos retornam 400, credenciais inválidas 401 e e-mail duplicado 409. Há limite inicial de 30 requisições por minuto por IP em memória; em múltiplas instâncias ele precisará de armazenamento compartilhado. O reuso de refresh token revoga a família de sessões. O logout revoga o refresh token, mas o access token emitido permanece válido até expirar. Ainda faltam verificação de e-mail, MFA, recuperação de senha, permissões detalhadas e OpenAPI. **Não usar em produção neste estado.**
+
+## Variáveis e execução local
+
+Copie os valores de `.env.example` para o ambiente local. Defina `POSTGRES_PASSWORD` antes de iniciar o Compose; ele não é gravado no repositório. Defina `DATABASE_URL` e `JWT_SECRET` (mínimo 32 caracteres) para o serviço. Com Docker e pnpm disponíveis:
+
+```powershell
+docker compose up -d postgres
+corepack pnpm install
+corepack pnpm --filter @leadhunter/identity-service db:generate
+corepack pnpm --filter @leadhunter/identity-service db:migrate
+corepack pnpm --filter @leadhunter/identity-service dev
+```
+
+Na raiz: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm build` e `corepack pnpm test`. Para o teste de integração local, crie o banco `identity_test` com o mesmo proprietário de `identity` e execute `powershell -ExecutionPolicy Bypass -File scripts/test-integration.ps1`. O script aplica migrations no banco de teste e executa os testes. Sem `TEST_DATABASE_URL`, o teste de integração é pulado. Não há eventos publicados ou consumidos neste incremento.
