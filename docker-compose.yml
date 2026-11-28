@@ -61,6 +61,7 @@ services:
       DATABASE_URL: postgresql://leadhunter:${POSTGRES_PASSWORD}@discovery-db:5432/discovery?schema=public
       IDENTITY_URL: http://identity:3001
       DISCOVERY_PORT: 3002
+      SUPPRESSION_SECRET: ${SUPPRESSION_SECRET:?Defina SUPPRESSION_SECRET no ambiente}
     depends_on:
       discovery-db:
         condition: service_healthy

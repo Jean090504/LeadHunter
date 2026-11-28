@@ -17,3 +17,10 @@ Leia `prompt.md`, `README.md` e `docs/IMPLEMENTATION_STATUS.md` antes de alterar
 Antes de cada incremento, confira dependências e impacto. Após alterações, rode os comandos disponíveis de lint, typecheck, build e testes; registre os resultados e impedimentos em `docs/IMPLEMENTATION_STATUS.md`. Atualize documentação, contratos e variáveis de ambiente afetados. Revise erros, isolamento de tenants, segurança e legibilidade antes de declarar a funcionalidade concluída.
 
 Os comandos de desenvolvimento ainda não existem. Adicione os comandos reais ao `README.md` quando os respectivos pacotes forem criados. Não documente comandos hipotéticos como executáveis.
+
+## Entrega de cada incremento
+
+- Ao continuar o desenvolvimento com alterações no repositório, crie uma branch própria a partir da `main` remota atualizada antes de editar. Não reutilize a branch de um incremento anterior.
+- Depois de validar o incremento, faça um commit com assunto e, quando útil, corpo em português do Brasil explicando de forma pertinente o que foi feito e por quê. Preserve o prefixo do padrão de commits do repositório (`feat:`, `fix:`, `docs:` etc.). Comentários de código devem seguir as convenções acima.
+- Envie a branch ao GitHub, integre-a à `main` e envie a `main` atualizada. Confirme no remoto que o commit está na `main` e informe ao usuário os resultados de testes, o commit e qualquer impedimento de publicação ou merge.
+- Se houver falha de validação, conflito ou bloqueio de permissão, não declare a entrega concluída. Resolva o problema quando possível; caso contrário, registre o estado exato e peça apenas a informação indispensável.

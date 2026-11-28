@@ -4,6 +4,7 @@ import { Prisma } from './generated/client';
 import { z } from 'zod';
 import { AccessService } from './access.service';
 import { PrismaService } from './prisma.service';
+import { SuppressionService } from './suppression.service';
 
 const companySchema = z.object({
   name: z.string().trim().min(2).max(160), city: z.string().trim().min(2).max(100),
@@ -19,10 +20,16 @@ const importSchema = z.object({
   companies: z.array(companySchema).min(1).max(100),
 });
 const listSchema = z.object({ city: z.string().trim().max(100).optional(), segment: z.string().trim().max(100).optional(), page: z.coerce.number().int().min(1).max(10000).default(1) });
+const suppressionSchema = z.object({
+  cnpj: z.string().regex(/^\d{14}$/).optional(),
+  sourceName: z.string().trim().min(2).max(120).optional(),
+  externalId: z.string().trim().min(1).max(120).optional(),
+  retentionDays: z.number().int().min(1).max(365),
+}).refine((value) => Boolean(value.cnpj) !== Boolean(value.externalId && value.sourceName));
 
 @Controller('organizations/:organizationId/companies')
 export class CompanyController {
-  constructor(@Inject(AccessService) private readonly access: AccessService, @Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(AccessService) private readonly access: AccessService, @Inject(PrismaService) private readonly prisma: PrismaService, @Inject(SuppressionService) private readonly suppression: SuppressionService) {}
 
   @Post('import')
   async import(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Body() body: unknown): Promise<{ insertedCount: number; replayed: boolean }> {
@@ -33,21 +40,24 @@ export class CompanyController {
     const input = parsed.data;
     const keys = new Set<string>();
     for (const company of input.companies) {
-      const candidates = [company.cnpj && `cnpj:${company.cnpj}`, company.externalId && `source:${input.sourceName}:${company.externalId}`].filter((key): key is string => Boolean(key));
+      const candidates = [company.cnpj && this.suppression.companyIdentifier(company.cnpj), company.externalId && this.suppression.sourceIdentifier(input.sourceName, company.externalId)].filter((key): key is string => Boolean(key));
       if (candidates.some((key) => keys.has(key))) throw new BadRequestException('Identificador duplicado no lote');
       candidates.forEach((key) => keys.add(key));
     }
     const payloadHash = createHash('sha256').update(JSON.stringify(input)).digest('hex');
-    const existing = await this.prisma.importBatch.findUnique({ where: { organizationId_idempotencyKey: { organizationId, idempotencyKey: input.idempotencyKey } } });
-    if (existing) {
-      if (existing.payloadHash !== payloadHash) throw new ConflictException('Chave de idempotência usada com outro lote');
-      return { insertedCount: existing.insertedCount, replayed: true };
-    }
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await this.suppression.lockOrganization(tx, organizationId);
+        const existing = await tx.importBatch.findUnique({ where: { organizationId_idempotencyKey: { organizationId, idempotencyKey: input.idempotencyKey } } });
+        if (existing) {
+          if (existing.payloadHash !== payloadHash) throw new ConflictException('Chave de idempotência usada com outro lote');
+          return { insertedCount: existing.insertedCount, replayed: true };
+        }
         const expiresAt = new Date(Date.now() + input.retentionDays * 24 * 60 * 60 * 1000);
+        const suppressed = await tx.companySuppression.findMany({ where: { organizationId, identifierHash: { in: [...keys].map((key) => this.suppression.hash(key)) }, expiresAt: { gt: new Date() } }, select: { identifierHash: true } });
+        const suppressedHashes = new Set(suppressed.map((item) => item.identifierHash));
         const inserted = await tx.company.createMany({
-          data: input.companies.map((company) => ({ ...company, organizationId, sourceName: input.sourceName, expiresAt })),
+          data: input.companies.filter((company) => ![company.cnpj && this.suppression.companyIdentifier(company.cnpj), company.externalId && this.suppression.sourceIdentifier(input.sourceName, company.externalId)].filter((key): key is string => Boolean(key)).some((key) => suppressedHashes.has(this.suppression.hash(key)))).map((company) => ({ ...company, organizationId, sourceName: input.sourceName, expiresAt })),
           skipDuplicates: true,
         });
         await tx.importBatch.create({ data: { organizationId, actorUserId, sourceName: input.sourceName, idempotencyKey: input.idempotencyKey, payloadHash, insertedCount: inserted.count, expiresAt } });
@@ -61,6 +71,38 @@ export class CompanyController {
       }
       throw error;
     }
+  }
+
+  @Post('suppressions')
+  async suppress(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Body() body: unknown): Promise<{ deletedCompanies: number; expiresAt: Date }> {
+    if (!z.uuid().safeParse(organizationId).success) throw new BadRequestException('Organização inválida');
+    const actor = await this.access.requireMembership(organizationId, authorization);
+    if (actor.role !== 'OWNER') throw new ForbiddenException('Somente o proprietário pode suprimir empresas');
+    const parsed = suppressionSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Informe CNPJ ou fonte e ID externo, com retenção de 1 a 365 dias');
+    const { cnpj, sourceName, externalId, retentionDays } = parsed.data;
+    const identifier = cnpj ? this.suppression.companyIdentifier(cnpj) : this.suppression.sourceIdentifier(sourceName ?? '', externalId ?? '');
+    return this.prisma.$transaction(async (tx) => {
+      await this.suppression.lockOrganization(tx, organizationId);
+      const expiresAt = new Date(Date.now() + retentionDays * 24 * 60 * 60 * 1000);
+      const where: Prisma.CompanyWhereInput = { organizationId, ...(cnpj ? { cnpj } : { sourceName, externalId }) };
+      const matches = await tx.company.findMany({ where, select: { cnpj: true, sourceName: true, externalId: true } });
+      const identifiers = new Set([identifier]);
+      for (const company of matches) {
+        if (company.cnpj) identifiers.add(this.suppression.companyIdentifier(company.cnpj));
+        if (company.externalId) identifiers.add(this.suppression.sourceIdentifier(company.sourceName, company.externalId));
+      }
+      const deleted = await tx.company.deleteMany({ where });
+      for (const key of identifiers) {
+        const identifierHash = this.suppression.hash(key);
+        await tx.companySuppression.upsert({
+          where: { organizationId_identifierHash: { organizationId, identifierHash } },
+          create: { organizationId, identifierHash, actorUserId: actor.userId, expiresAt },
+          update: { actorUserId: actor.userId, expiresAt },
+        });
+      }
+      return { deletedCompanies: deleted.count, expiresAt };
+    });
   }
 
   @Get()
@@ -86,8 +128,10 @@ export class CompanyController {
     const confirmation = z.object({ confirmOrganizationId: z.uuid() }).safeParse(body);
     if (!confirmation.success || confirmation.data.confirmOrganizationId !== organizationId) throw new BadRequestException('Confirme o identificador da organização');
     return this.prisma.$transaction(async (tx) => {
+      await this.suppression.lockOrganization(tx, organizationId);
       const batches = await tx.importBatch.deleteMany({ where: { organizationId } });
       const companies = await tx.company.deleteMany({ where: { organizationId } });
+      await tx.companySuppression.deleteMany({ where: { organizationId } });
       await tx.erasureEvent.create({ data: { organizationId, actorUserId: actor.userId, deletedCompanies: companies.count, deletedBatches: batches.count } });
       return { deletedCompanies: companies.count, deletedBatches: batches.count };
     });
