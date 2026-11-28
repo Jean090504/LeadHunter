@@ -9,6 +9,7 @@ import { api, ApiError, Tokens } from './api';
 import { DiscoveryPanel } from './DiscoveryPanel';
 import { SessionsPanel } from './SessionsPanel';
 import { SecurityActivityPanel } from './SecurityActivityPanel';
+import { ExportPanel } from './ExportPanel';
 
 const credentialsSchema = z.object({ email: z.email('Informe um e-mail válido.'), password: z.string().min(12, 'A senha deve ter pelo menos 12 caracteres.') });
 type Credentials = z.infer<typeof credentialsSchema>;
@@ -104,6 +105,7 @@ function Dashboard({ accessToken, onSignOut }: { accessToken: string; onSignOut:
       {selectedId && <DiscoveryPanel key={selectedId} accessToken={accessToken} organizationId={selectedId} canErase={organizations.data?.find((organization) => organization.id === selectedId)?.role === 'OWNER'} />}
       <SessionsPanel accessToken={accessToken} onSignOut={onSignOut} />
       <SecurityActivityPanel accessToken={accessToken} />
+      <ExportPanel accessToken={accessToken} />
     </main>
   </div>;
 }
