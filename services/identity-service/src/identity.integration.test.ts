@@ -213,4 +213,40 @@ integration('Identity integration with PostgreSQL', () => {
       expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions', headers: { authorization: `Bearer ${second.accessToken}` } })).statusCode).toBe(200);
     } finally { await app.close(); }
   });
+
+  it('troca a senha por HTTP e revoga todas as sessões da conta', async () => {
+    const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), { logger: false });
+    app.setGlobalPrefix('api/v1');
+    await app.init();
+    try {
+      const suffix = crypto.randomUUID();
+      const email = `password-${suffix}@example.test`;
+      const otherEmail = `other-password-${suffix}@example.test`;
+      const oldPassword = 'integration-password-123';
+      const newPassword = 'replacement-password-456';
+      for (const address of [email, otherEmail]) {
+        const registered = await app.inject({ method: 'POST', url: '/api/v1/auth/register', payload: { email: address, password: oldPassword } });
+        expect(registered.statusCode).toBe(201);
+        createdUserIds.push(registered.json<{ id: string }>().id);
+      }
+      const login = (address: string, password: string): ReturnType<typeof app.inject> => app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: address, password } });
+      const first = (await login(email, oldPassword)).json<{ accessToken: string; refreshToken: string }>();
+      const second = (await login(email, oldPassword)).json<{ accessToken: string; refreshToken: string }>();
+      const other = (await login(otherEmail, oldPassword)).json<{ accessToken: string }>();
+      const url = '/api/v1/auth/change-password';
+      expect((await app.inject({ method: 'POST', url, payload: { currentPassword: oldPassword, newPassword } })).statusCode).toBe(401);
+      expect((await app.inject({ method: 'POST', url, headers: { authorization: `Bearer ${first.accessToken}` }, payload: { currentPassword: 'incorrect-password-123', newPassword } })).statusCode).toBe(401);
+      expect((await app.inject({ method: 'POST', url, headers: { authorization: `Bearer ${first.accessToken}` }, payload: { currentPassword: oldPassword, newPassword: oldPassword } })).statusCode).toBe(400);
+      expect((await app.inject({ method: 'POST', url, headers: { authorization: `Bearer ${first.accessToken}` }, payload: { currentPassword: oldPassword, newPassword } })).statusCode).toBe(201);
+      for (const token of [first.accessToken, second.accessToken]) {
+        expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(401);
+      }
+      expect((await app.inject({ method: 'POST', url: '/api/v1/auth/refresh', payload: { refreshToken: second.refreshToken } })).statusCode).toBe(401);
+      expect((await login(email, oldPassword)).statusCode).toBe(401);
+      const renewed = await login(email, newPassword);
+      expect(renewed.statusCode).toBe(201);
+      expect((await app.inject({ method: 'GET', url: '/api/v1/auth/security-events', headers: { authorization: `Bearer ${renewed.json<{ accessToken: string }>().accessToken}` } })).json<{ items: { kind: string }[] }>().items.map((item) => item.kind)).toContain('PASSWORD_CHANGED');
+      expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions', headers: { authorization: `Bearer ${other.accessToken}` } })).statusCode).toBe(200);
+    } finally { await app.close(); }
+  });
 });

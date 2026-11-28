@@ -1,7 +1,7 @@
 export interface Tokens { accessToken: string; refreshToken: string }
 export interface Organization { id: string; name: string; role: 'OWNER' | 'MEMBER' }
 export interface ActiveSession { id: string; createdAt: string; expiresAt: string; current: boolean }
-export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'REFRESH_REUSE_DETECTED'; createdAt: string }
+export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'REFRESH_REUSE_DETECTED' | 'PASSWORD_CHANGED'; createdAt: string }
 export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: string; expiresAt: string }
 export interface CompanyInput { name: string; city: string; state: string; segment: string; cnpj?: string; externalId?: string; website?: string }
 export type IdentityExportSection = 'profile' | 'memberships' | 'sessions' | 'security-events';
@@ -31,6 +31,7 @@ export const api = {
   register: (email: string, password: string): Promise<{ id: string; email: string }> => request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
   login: (email: string, password: string): Promise<Tokens> => request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   logout: (refreshToken: string): Promise<{ success: true }> => request('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
+  changePassword: (accessToken: string, currentPassword: string, newPassword: string): Promise<{ success: true }> => request('/auth/change-password', { method: 'POST', cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ currentPassword, newPassword }) }),
   sessions: (accessToken: string, page: number): Promise<{ items: ActiveSession[]; page: number; total: number }> => request(`/auth/sessions?page=${page}`, { headers: { Authorization: `Bearer ${accessToken}` } }),
   revokeSession: (accessToken: string, sessionId: string): Promise<{ revoked: boolean }> => request(`/auth/sessions/${sessionId}/revoke`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } }),
   securityActivity: (accessToken: string, page: number): Promise<{ items: SecurityActivity[]; page: number; total: number }> => request(`/auth/security-events?page=${page}`, { headers: { Authorization: `Bearer ${accessToken}` } }),

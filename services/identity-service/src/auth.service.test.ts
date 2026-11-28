@@ -6,7 +6,7 @@ import { SignJWT } from 'jose';
 
 describe('AuthService', () => {
   const previousSecret = process.env.JWT_SECRET;
-  const prisma = { user: { findUnique: vi.fn(), create: vi.fn() }, session: { create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() }, securityEvent: { create: vi.fn() }, $transaction: vi.fn() };
+  const prisma = { user: { findUnique: vi.fn(), create: vi.fn() }, session: { create: vi.fn(), findUnique: vi.fn(), updateMany: vi.fn() }, securityEvent: { create: vi.fn() }, $queryRaw: vi.fn(), $transaction: vi.fn() };
   let auth: AuthService;
 
   beforeEach(() => {
@@ -14,6 +14,7 @@ describe('AuthService', () => {
     vi.resetAllMocks();
     prisma.session.create.mockResolvedValue({ id: 'session-1' });
     prisma.session.findUnique.mockResolvedValue({ userId: 'user-1', revokedAt: null, expiresAt: new Date(Date.now() + 60_000) });
+    prisma.$queryRaw.mockImplementation(async () => [{ passwordHash: (await prisma.user.findUnique())?.passwordHash }]);
     prisma.$transaction.mockImplementation((callback: (tx: typeof prisma) => Promise<unknown>) => callback(prisma));
     auth = new AuthService(prisma as unknown as PrismaService);
   });
@@ -40,7 +41,7 @@ describe('AuthService', () => {
 
   it('recusa refresh já consumido sem criar outra sessão', async () => {
     const transactionSession = { findUnique: vi.fn().mockResolvedValue({ id: 'session-1', userId: 'user-1', familyId: 'family-1', revokedAt: null, expiresAt: new Date(Date.now() + 60_000) }), updateMany: vi.fn().mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 }), create: vi.fn() };
-    prisma.$transaction.mockImplementation((callback: (tx: { session: typeof transactionSession; securityEvent: typeof prisma.securityEvent }) => Promise<unknown>) => callback({ session: transactionSession, securityEvent: prisma.securityEvent }));
+    prisma.$transaction.mockImplementation((callback: (tx: { session: typeof transactionSession; securityEvent: typeof prisma.securityEvent; $queryRaw: typeof prisma.$queryRaw }) => Promise<unknown>) => callback({ session: transactionSession, securityEvent: prisma.securityEvent, $queryRaw: prisma.$queryRaw }));
     await expect(auth.refresh('a-refresh-token-with-at-least-32-chars')).rejects.toThrow('Sessão inválida');
     expect(transactionSession.create).not.toHaveBeenCalled();
     expect(transactionSession.updateMany).toHaveBeenCalledWith({ where: { familyId: 'family-1', revokedAt: null }, data: { revokedAt: expect.any(Date) } });
@@ -49,7 +50,7 @@ describe('AuthService', () => {
 
   it('rotaciona refresh token e invalida o anterior', async () => {
     const transactionSession = { findUnique: vi.fn().mockResolvedValue({ id: 'session-1', userId: 'user-1', familyId: 'family-1', revokedAt: null, expiresAt: new Date(Date.now() + 60_000) }), updateMany: vi.fn().mockResolvedValue({ count: 1 }), create: vi.fn().mockResolvedValue({ id: 'session-2' }) };
-    prisma.$transaction.mockImplementation((callback: (tx: { session: typeof transactionSession; securityEvent: typeof prisma.securityEvent }) => Promise<unknown>) => callback({ session: transactionSession, securityEvent: prisma.securityEvent }));
+    prisma.$transaction.mockImplementation((callback: (tx: { session: typeof transactionSession; securityEvent: typeof prisma.securityEvent; $queryRaw: typeof prisma.$queryRaw }) => Promise<unknown>) => callback({ session: transactionSession, securityEvent: prisma.securityEvent, $queryRaw: prisma.$queryRaw }));
     const previous = 'a-refresh-token-with-at-least-32-chars';
     const tokens = await auth.refresh(previous);
     expect(tokens.refreshToken).not.toBe(previous);

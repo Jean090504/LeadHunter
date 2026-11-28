@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { hash, verify } from 'argon2';
 import { SignJWT, jwtVerify } from 'jose';
 import { Prisma } from './generated/client';
@@ -8,7 +8,7 @@ import { PrismaService } from './prisma.service';
 export interface AccessIdentity { userId: string; sessionId: string }
 export interface TokenPair { accessToken: string; refreshToken: string }
 export interface ActiveSession { id: string; createdAt: Date; expiresAt: Date; current: boolean }
-export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'REFRESH_REUSE_DETECTED'; createdAt: Date }
+export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'REFRESH_REUSE_DETECTED' | 'PASSWORD_CHANGED'; createdAt: Date }
 
 const REFRESH_LIFETIME_DAYS = 30;
 
@@ -48,6 +48,9 @@ export class AuthService {
     if (!user || !(await verify(user.passwordHash, password))) throw new UnauthorizedException('Credenciais inválidas');
     const refreshToken = newRefreshToken();
     const session = await this.prisma.$transaction(async (tx) => {
+      // A leitura bloqueante serializa login e troca de senha para não criar sessão com senha antiga após a revogação.
+      const locked = await this.lockUserPassword(tx, user.id);
+      if (!locked || locked !== user.passwordHash) throw new UnauthorizedException('Credenciais inválidas');
       const created = await tx.session.create({ data: { userId: user.id, tokenHash: fingerprint(refreshToken), expiresAt: this.refreshExpiry() }, select: { id: true } });
       await tx.securityEvent.create({ data: { userId: user.id, sessionId: created.id, kind: 'LOGIN' } });
       return created;
@@ -61,6 +64,9 @@ export class AuthService {
     const replacement = newRefreshToken();
     const now = new Date();
     const outcome = await this.prisma.$transaction(async (tx) => {
+      const initial = await tx.session.findUnique({ where: { tokenHash }, select: { userId: true } });
+      if (!initial) throw new UnauthorizedException('Sessão inválida');
+      await this.lockUserPassword(tx, initial.userId);
       const session = await tx.session.findUnique({ where: { tokenHash }, select: { id: true, userId: true, familyId: true, expiresAt: true, revokedAt: true } });
       if (!session || session.expiresAt <= now) throw new UnauthorizedException('Sessão inválida');
       if (session.revokedAt) return { userId: session.userId, familyId: session.familyId, sessionId: session.id, replay: true } as const;
@@ -89,6 +95,27 @@ export class AuthService {
       const result = await tx.session.updateMany({ where: { id: session.id, revokedAt: null }, data: { revokedAt: new Date() } });
       if (result.count) await tx.securityEvent.create({ data: { userId: session.userId, sessionId: session.id, kind: 'LOGOUT' } });
     });
+  }
+
+  async changePassword(userId: string, sessionId: string, currentPassword: string, newPassword: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+    if (!user || !(await verify(user.passwordHash, currentPassword))) throw new UnauthorizedException('Senha atual inválida');
+    if (currentPassword === newPassword) throw new BadRequestException('A nova senha deve ser diferente');
+    const passwordHash = await hash(newPassword, { type: 2 });
+    await this.prisma.$transaction(async (tx) => {
+      const locked = await this.lockUserPassword(tx, userId);
+      if (!locked || locked !== user.passwordHash) throw new UnauthorizedException('Senha atual inválida');
+      const session = await tx.session.findUnique({ where: { id: sessionId }, select: { userId: true, revokedAt: true, expiresAt: true } });
+      if (!session || session.userId !== userId || session.revokedAt || session.expiresAt <= new Date()) throw new UnauthorizedException('Sessão inválida');
+      await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+      await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.securityEvent.create({ data: { userId, sessionId, kind: 'PASSWORD_CHANGED' } });
+    });
+  }
+
+  private async lockUserPassword(tx: Prisma.TransactionClient, userId: string): Promise<string | null> {
+    const rows = await tx.$queryRaw<{ passwordHash: string }[]>`SELECT "passwordHash" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+    return rows[0]?.passwordHash ?? null;
   }
 
   async listSessions(userId: string, currentSessionId: string, page: number): Promise<{ items: ActiveSession[]; page: number; total: number }> {

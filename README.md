@@ -20,4 +20,4 @@ Com Docker disponível, defina senhas próprias em `.env` e execute `docker comp
 
 ## Próximo incremento
 
-Continuar o endurecimento da identidade com proteção distribuída contra abuso, completar direitos individuais e publicar contratos OpenAPI. Para descoberta automática, selecionar fonte com licença, capacidade, atribuição e finalidade compatíveis.
+Continuar o endurecimento da identidade com proteção distribuída contra abuso, recuperação de senha e verificação de e-mail; completar direitos individuais e publicar contratos OpenAPI. Para descoberta automática, selecionar fonte com licença, capacidade, atribuição e finalidade compatíveis.
