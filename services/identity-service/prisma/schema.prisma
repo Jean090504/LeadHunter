@@ -9,12 +9,13 @@ datasource db {
 }
 
 model User {
-  id           String       @id @default(uuid())
-  email        String       @unique
-  passwordHash String
-  createdAt    DateTime     @default(now())
-  memberships  Membership[]
-  sessions     Session[]
+  id             String          @id @default(uuid())
+  email          String          @unique
+  passwordHash   String
+  createdAt      DateTime        @default(now())
+  memberships    Membership[]
+  sessions       Session[]
+  securityEvents SecurityEvent[]
 }
 
 model Session {
@@ -30,6 +31,26 @@ model Session {
   @@index([userId])
   @@index([familyId])
   @@index([expiresAt])
+}
+
+model SecurityEvent {
+  id        String            @id @default(uuid())
+  userId    String
+  sessionId String
+  kind      SecurityEventKind
+  createdAt DateTime          @default(now())
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+enum SecurityEventKind {
+  LOGIN
+  REFRESH
+  LOGOUT
+  SESSION_REVOKED
+  REFRESH_REUSE_DETECTED
 }
 
 model Organization {

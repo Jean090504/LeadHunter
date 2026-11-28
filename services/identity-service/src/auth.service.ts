@@ -46,7 +46,11 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
     if (!user || !(await verify(user.passwordHash, password))) throw new UnauthorizedException('Credenciais inválidas');
     const refreshToken = newRefreshToken();
-    const session = await this.prisma.session.create({ data: { userId: user.id, tokenHash: fingerprint(refreshToken), expiresAt: this.refreshExpiry() }, select: { id: true } });
+    const session = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.session.create({ data: { userId: user.id, tokenHash: fingerprint(refreshToken), expiresAt: this.refreshExpiry() }, select: { id: true } });
+      await tx.securityEvent.create({ data: { userId: user.id, sessionId: created.id, kind: 'LOGIN' } });
+      return created;
+    });
     return { accessToken: await this.signAccessToken(user.id, session.id), refreshToken };
   }
 
@@ -58,22 +62,32 @@ export class AuthService {
     const outcome = await this.prisma.$transaction(async (tx) => {
       const session = await tx.session.findUnique({ where: { tokenHash }, select: { id: true, userId: true, familyId: true, expiresAt: true, revokedAt: true } });
       if (!session || session.expiresAt <= now) throw new UnauthorizedException('Sessão inválida');
-      if (session.revokedAt) return { userId: session.userId, familyId: session.familyId, replay: true } as const;
+      if (session.revokedAt) return { userId: session.userId, familyId: session.familyId, sessionId: session.id, replay: true } as const;
       const consumed = await tx.session.updateMany({ where: { id: session.id, revokedAt: null }, data: { revokedAt: now } });
-      if (consumed.count !== 1) return { userId: session.userId, familyId: session.familyId, replay: true } as const;
+      if (consumed.count !== 1) return { userId: session.userId, familyId: session.familyId, sessionId: session.id, replay: true } as const;
       const nextSession = await tx.session.create({ data: { userId: session.userId, familyId: session.familyId, tokenHash: fingerprint(replacement), expiresAt: this.refreshExpiry() }, select: { id: true } });
+      await tx.securityEvent.create({ data: { userId: session.userId, sessionId: nextSession.id, kind: 'REFRESH' } });
       return { userId: session.userId, sessionId: nextSession.id, replay: false } as const;
     });
     if (outcome.replay) {
       // Reuso de um token consumido indica possível vazamento; a família inteira perde acesso.
-      await this.prisma.session.updateMany({ where: { familyId: outcome.familyId, revokedAt: null }, data: { revokedAt: now } });
+      await this.prisma.$transaction(async (tx) => {
+        const result = await tx.session.updateMany({ where: { familyId: outcome.familyId, revokedAt: null }, data: { revokedAt: now } });
+        // Registra apenas a primeira revogação efetiva para não criar eventos ilimitados com um token antigo.
+        if (result.count) await tx.securityEvent.create({ data: { userId: outcome.userId, sessionId: outcome.sessionId, kind: 'REFRESH_REUSE_DETECTED' } });
+      });
       throw new UnauthorizedException('Sessão inválida');
     }
     return { accessToken: await this.signAccessToken(outcome.userId, outcome.sessionId), refreshToken: replacement };
   }
 
   async logout(refreshToken: string): Promise<void> {
-    await this.prisma.session.updateMany({ where: { tokenHash: fingerprint(refreshToken), revokedAt: null }, data: { revokedAt: new Date() } });
+    await this.prisma.$transaction(async (tx) => {
+      const session = await tx.session.findUnique({ where: { tokenHash: fingerprint(refreshToken) }, select: { id: true, userId: true } });
+      if (!session) return;
+      const result = await tx.session.updateMany({ where: { id: session.id, revokedAt: null }, data: { revokedAt: new Date() } });
+      if (result.count) await tx.securityEvent.create({ data: { userId: session.userId, sessionId: session.id, kind: 'LOGOUT' } });
+    });
   }
 
   async listSessions(userId: string, currentSessionId: string, page: number): Promise<{ items: ActiveSession[]; page: number; total: number }> {
@@ -87,8 +101,12 @@ export class AuthService {
 
   async revokeSession(userId: string, sessionId: string): Promise<{ revoked: boolean }> {
     // O usuário autenticado faz parte do filtro para impedir revogação de sessão de outra conta.
-    const result = await this.prisma.session.updateMany({ where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: new Date() } }, data: { revokedAt: new Date() } });
-    return { revoked: result.count === 1 };
+    const revoked = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.session.updateMany({ where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: new Date() } }, data: { revokedAt: new Date() } });
+      if (result.count) await tx.securityEvent.create({ data: { userId, sessionId, kind: 'SESSION_REVOKED' } });
+      return result.count === 1;
+    });
+    return { revoked };
   }
 
   private refreshExpiry(): Date {

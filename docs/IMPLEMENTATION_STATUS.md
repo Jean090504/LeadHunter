@@ -22,6 +22,7 @@ Atualizado em 2026-11-28.
 - Access tokens novos vinculados ao ID da sessão persistida; identidade recusa tokens de sessões revogadas ou vencidas. Logout, rotação e detecção de reuso bloqueiam novos acessos após confirmação da revogação. ADR 0006 registra custo e limites.
 - Listagem paginada de sessões ativas da própria conta e revogação individual com escopo por usuário, expostas pelo gateway e pela interface. ADR 0007 registra privacidade, custo e limites.
 - Rotina em lotes para excluir sessões expiradas, com índice de vencimento e execução diária no Compose. ADR 0008 registra a decisão de preservar hashes revogados até o vencimento.
+- Eventos persistidos de login, rotação, logout, revogação e reuso efetivo de refresh token, com expurgo após 90 dias. ADR 0009 registra privacidade e limites.
 
 ## Em desenvolvimento
 
@@ -89,6 +90,12 @@ Atualizado em 2026-11-28.
 - Concluído: teste de integração por HTTP real no Fastify cobre cadastro, login, listagem autenticada, isolamento entre contas, validação de página e ID, revogação própria e bloqueio imediato do access token. A identidade agora rejeita formatos de `page` que o gateway já recusava, como `01`.
 - Infraestrutura de teste: o script restaurou `DATABASE_URL` para `identity_test` após migrar `discovery_test`, permitindo testar o módulo Nest completo sem consultar o banco errado. A primeira execução do teste encontrou erro 500 porque o módulo estava conectado ao banco de descoberta; depois da correção, a suíte passou.
 - Verificações: lint, typecheck e build passaram; 20 testes passaram com PostgreSQL local. Não houve dependência, migration ou variável de ambiente nova. O contrato gateway→identidade completo, auditoria de segurança e direitos individuais continuam pendentes.
+
+## Incremento de auditoria de sessões — 2026-11-28
+
+- Concluído: a identidade grava eventos mínimos de login, rotação, logout, revogação individual e reuso efetivo de refresh token. Cada evento contém usuário, ID opaco da sessão, tipo e horário; não contém token, hash, e-mail, IP ou dispositivo. A gravação ocorre na transação da ação. Repetições de token antigo que não revogam nova sessão não geram novos eventos.
+- Retenção: a rotina existente exclui eventos com mais de 90 dias em lotes de 500; a exclusão do usuário também elimina sua trilha. O prazo é provisório e requer validação jurídica. ADR 0009 registra custo, privacidade e limites.
+- Banco e verificação: migration `20261128000003_security_events` aplicada em `identity_test` e `identity`; a execução manual da retenção em `identity` encontrou zero sessões e eventos vencidos. Lint, typecheck e build passaram; 20 testes passaram com PostgreSQL local, incluindo evento de reuso único, isolamento da revogação e limpeza de evento antigo. Não houve dependência nem variável de ambiente nova. Compose completo segue sem teste por ausência de Docker.
 
 ## Próxima etapa
 
