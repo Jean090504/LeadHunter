@@ -20,6 +20,7 @@ Atualizado em 2026-11-28.
 - Gateway com rotas fixas de descoberta e interface web de importação manual/listagem por organização. Clientes Prisma gerados por serviço para evitar sobrescrita.
 - ADR 0002 registra custo, segurança e limites da importação autorizada. CI e Compose incluem o novo serviço e banco. Teste HTTP de cadastro, organização, importação, filtro e repetição idempotente passou; fixtures removidas.
 - Access tokens novos vinculados ao ID da sessão persistida; identidade recusa tokens de sessões revogadas ou vencidas. Logout, rotação e detecção de reuso bloqueiam novos acessos após confirmação da revogação. ADR 0006 registra custo e limites.
+- Listagem paginada de sessões ativas da própria conta e revogação individual com escopo por usuário, expostas pelo gateway e pela interface. ADR 0007 registra privacidade, custo e limites.
 
 ## Em desenvolvimento
 
@@ -69,6 +70,12 @@ Atualizado em 2026-11-28.
 - Concluído: access tokens emitidos no login e refresh incluem o ID opaco da sessão. Identidade consulta a sessão por chave primária e recusa token sem sessão, de outro usuário, revogado ou expirado. O gateway continua com validação preliminar; rotas protegidas atuais passam pela identidade para decisão final.
 - Verificações: lint, typecheck e build passaram; 17 testes passaram com PostgreSQL local. O teste de integração verificou que o access token antigo falha após rotação, o novo falha após reuso do refresh token e o access token de outra sessão falha após logout. O teste unitário confirma a rejeição de token legado sem ID de sessão.
 - Limites: uma consulta ao banco por verificação; tokens antigos sem `sid` serão recusados, mas refresh tokens válidos podem obter novo par. Não houve migration, dependência ou variável de ambiente nova. Assinatura assimétrica, cookies HttpOnly, proteção CSRF, MFA e rate limiting distribuído permanecem pendentes.
+
+## Incremento de gerenciamento de sessões — 2026-11-28
+
+- Concluído: `GET /api/v1/auth/sessions?page=1` lista até 20 sessões ativas por página da conta autenticada, com indicação da sessão atual. `POST /api/v1/auth/sessions/:sessionId/revoke` encerra somente sessão própria e retorna `revoked: false` para sessão alheia, ausente ou inativa. O gateway oferece rotas fixas e a interface permite encerrar sessões com confirmação; encerrar a atual remove o acesso da interface.
+- Segurança e privacidade: não há retorno de refresh token ou hash, nem coleta de IP ou dispositivo. A consulta e a atualização incluem o usuário derivado do access token. Sessões revogadas/expiradas não aparecem; limpeza histórica ainda precisa de política de retenção.
+- Verificações: lint, typecheck e build passaram; 18 testes passaram com PostgreSQL local, incluindo isolamento entre contas, revogação remota, revogação da sessão atual e idempotência. Não houve nova dependência, migration nem variável de ambiente. A tela ainda não foi validada visualmente e o Compose continua indisponível neste computador.
 
 ## Próxima etapa
 

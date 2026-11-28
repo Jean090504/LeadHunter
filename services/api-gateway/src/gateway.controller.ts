@@ -32,6 +32,21 @@ export class GatewayController {
     return this.send('POST', '/api/v1/auth/logout', body, undefined, request, reply);
   }
 
+  @Get('auth/sessions')
+  async listSessions(@Query('page') page: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (page !== undefined && (typeof page !== 'string' || !/^[1-9]\d{0,4}$/.test(page) || Number(page) > 10000)) throw new BadRequestException('Página inválida');
+    await this.identity.authorize(authorization);
+    const path = `/api/v1/auth/sessions${page === undefined ? '' : `?${new URLSearchParams({ page })}`}`;
+    return this.send('GET', path, undefined, authorization, request, reply);
+  }
+
+  @Post('auth/sessions/:sessionId/revoke')
+  async revokeSession(@Param('sessionId') sessionId: string, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(sessionId)) throw new BadRequestException('Sessão inválida');
+    await this.identity.authorize(authorization);
+    return this.send('POST', `/api/v1/auth/sessions/${sessionId}/revoke`, {}, authorization, request, reply);
+  }
+
   @Get('organizations')
   async listOrganizations(@Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     await this.identity.authorize(authorization);

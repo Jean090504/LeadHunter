@@ -33,7 +33,7 @@ describe('AuthService', () => {
     prisma.user.findUnique.mockResolvedValue({ id: 'user-1', passwordHash: await hash('correct-password') });
     await expect(auth.login('user@example.com', 'wrong-password')).rejects.toThrow('Credenciais inválidas');
     const { accessToken } = await auth.login('user@example.com', 'correct-password');
-    await expect(auth.verifyAccessToken(`Bearer ${accessToken}`)).resolves.toEqual({ userId: 'user-1' });
+    await expect(auth.verifyAccessToken(`Bearer ${accessToken}`)).resolves.toEqual({ userId: 'user-1', sessionId: 'session-1' });
     expect(prisma.session.create).toHaveBeenCalledOnce();
   });
 
@@ -54,7 +54,7 @@ describe('AuthService', () => {
     expect(transactionSession.updateMany).toHaveBeenCalledWith({ where: { id: 'session-1', revokedAt: null }, data: { revokedAt: expect.any(Date) } });
     expect(transactionSession.create).toHaveBeenCalledOnce();
     expect(transactionSession.create).toHaveBeenCalledWith({ data: { userId: 'user-1', familyId: 'family-1', tokenHash: expect.any(String), expiresAt: expect.any(Date) }, select: { id: true } });
-    await expect(auth.verifyAccessToken(`Bearer ${tokens.accessToken}`)).resolves.toEqual({ userId: 'user-1' });
+    await expect(auth.verifyAccessToken(`Bearer ${tokens.accessToken}`)).resolves.toEqual({ userId: 'user-1', sessionId: 'session-2' });
     expect(prisma.session.findUnique).toHaveBeenCalledWith({ where: { id: 'session-2' }, select: { userId: true, revokedAt: true, expiresAt: true } });
   });
 

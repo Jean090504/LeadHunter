@@ -5,8 +5,9 @@ import { Prisma } from './generated/client';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from './prisma.service';
 
-export interface AccessIdentity { userId: string }
+export interface AccessIdentity { userId: string; sessionId: string }
 export interface TokenPair { accessToken: string; refreshToken: string }
+export interface ActiveSession { id: string; createdAt: Date; expiresAt: Date; current: boolean }
 
 const REFRESH_LIFETIME_DAYS = 30;
 
@@ -75,6 +76,21 @@ export class AuthService {
     await this.prisma.session.updateMany({ where: { tokenHash: fingerprint(refreshToken), revokedAt: null }, data: { revokedAt: new Date() } });
   }
 
+  async listSessions(userId: string, currentSessionId: string, page: number): Promise<{ items: ActiveSession[]; page: number; total: number }> {
+    const where: Prisma.SessionWhereInput = { userId, revokedAt: null, expiresAt: { gt: new Date() } };
+    const [sessions, total] = await Promise.all([
+      this.prisma.session.findMany({ where, select: { id: true, createdAt: true, expiresAt: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * 20, take: 20 }),
+      this.prisma.session.count({ where }),
+    ]);
+    return { items: sessions.map((session) => ({ ...session, current: session.id === currentSessionId })), page, total };
+  }
+
+  async revokeSession(userId: string, sessionId: string): Promise<{ revoked: boolean }> {
+    // O usuário autenticado faz parte do filtro para impedir revogação de sessão de outra conta.
+    const result = await this.prisma.session.updateMany({ where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: new Date() } }, data: { revokedAt: new Date() } });
+    return { revoked: result.count === 1 };
+  }
+
   private refreshExpiry(): Date {
     return new Date(Date.now() + REFRESH_LIFETIME_DAYS * 24 * 60 * 60 * 1000);
   }
@@ -98,6 +114,6 @@ export class AuthService {
     // A verificação no banco faz logout, rotação e revogação da família valerem imediatamente.
     const session = await this.prisma.session.findUnique({ where: { id: sessionId }, select: { userId: true, revokedAt: true, expiresAt: true } });
     if (!session || session.userId !== userId || session.revokedAt || session.expiresAt <= new Date()) throw new UnauthorizedException('Token inválido');
-    return { userId };
+    return { userId, sessionId };
   }
 }
