@@ -6,4 +6,4 @@ O download percorre a API paginada e limita cada seção a 10 MB ou 10 mil regis
 
 Execute `powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 web` na raiz e abra `http://localhost:5173`. O Vite encaminha `/api` para `http://localhost:3000`. Para build: `corepack pnpm --filter @leadhunter/web build`. Para testes da interface: `corepack pnpm --filter @leadhunter/web test`.
 
-Os tokens ficam somente em memória. Atualizar a página exige novo login; a interface ainda não faz refresh automático. Antes de produção, migrar a sessão de refresh para cookie HttpOnly, definir política CSRF e testar acessibilidade e fluxos end-to-end.
+Os tokens ficam somente em memória. Antes de uma requisição autenticada, a interface renova o par quando o access token está próximo do vencimento. Pedidos simultâneos compartilham a rotação, e o logout revoga o refresh token mais recente. Atualizar a página exige novo login; não há renovação durante inatividade. Antes de produção, migrar a sessão de refresh para cookie HttpOnly, definir política CSRF e testar acessibilidade e fluxos end-to-end.
