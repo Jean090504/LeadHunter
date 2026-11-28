@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
+import { AppModule } from './app.module';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { OrganizationController } from './organization.controller';
@@ -109,5 +112,52 @@ integration('Identity integration with PostgreSQL', () => {
     await expect(auth.refresh(revokedTokens.refreshToken)).rejects.toThrow('Sessão inválida');
     await expect(auth.verifyAccessToken(`Bearer ${activeTokens.accessToken}`)).resolves.toMatchObject({ userId: user.id });
     expect(await new RetentionService(prisma).purge(now)).toBe(0);
+  });
+
+  it('mantém o contrato HTTP de sessões e bloqueia acesso após revogação', async () => {
+    const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), { logger: false });
+    app.setGlobalPrefix('api/v1');
+    await app.init();
+    try {
+      const suffix = crypto.randomUUID();
+      const firstEmail = `http-first-${suffix}@example.test`;
+      const secondEmail = `http-second-${suffix}@example.test`;
+      for (const email of [firstEmail, secondEmail]) {
+        const response = await app.inject({ method: 'POST', url: '/api/v1/auth/register', payload: { email, password: 'integration-password-123' } });
+        expect(response.statusCode, response.body).toBe(201);
+        createdUserIds.push(response.json<{ id: string }>().id);
+      }
+      const login = async (email: string): Promise<{ accessToken: string }> => {
+        const response = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'integration-password-123' } });
+        expect(response.statusCode).toBe(201);
+        return response.json<{ accessToken: string }>();
+      };
+      const first = await login(firstEmail);
+      const second = await login(secondEmail);
+      expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions' })).statusCode).toBe(401);
+      const firstList = await app.inject({ method: 'GET', url: '/api/v1/auth/sessions?page=1', headers: { authorization: `Bearer ${first.accessToken}` } });
+      const secondList = await app.inject({ method: 'GET', url: '/api/v1/auth/sessions', headers: { authorization: `Bearer ${second.accessToken}` } });
+      expect(firstList.statusCode).toBe(200);
+      expect(secondList.statusCode).toBe(200);
+      const firstBody = firstList.json<{ items: { id: string; current: boolean }[]; total: number; page: number }>();
+      const secondBody = secondList.json<{ items: { id: string }[]; total: number }>();
+      expect(firstBody).toMatchObject({ page: 1, total: 1, items: [{ current: true }] });
+      expect(secondBody.total).toBe(1);
+      expect(JSON.stringify(firstBody)).not.toContain('tokenHash');
+      const firstId = firstBody.items[0]?.id;
+      const secondId = secondBody.items[0]?.id;
+      if (!firstId || !secondId) throw new Error('Sessões de teste ausentes');
+      expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions?page=0', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
+      expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions?page=01', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
+      expect((await app.inject({ method: 'POST', url: '/api/v1/auth/sessions/invalid/revoke', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(400);
+      const foreign = await app.inject({ method: 'POST', url: `/api/v1/auth/sessions/${secondId}/revoke`, headers: { authorization: `Bearer ${first.accessToken}` } });
+      expect(foreign.statusCode).toBe(201);
+      expect(foreign.json()).toEqual({ revoked: false });
+      const own = await app.inject({ method: 'POST', url: `/api/v1/auth/sessions/${firstId}/revoke`, headers: { authorization: `Bearer ${first.accessToken}` } });
+      expect(own.statusCode).toBe(201);
+      expect(own.json()).toEqual({ revoked: true });
+      expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions', headers: { authorization: `Bearer ${first.accessToken}` } })).statusCode).toBe(401);
+      expect((await app.inject({ method: 'GET', url: '/api/v1/auth/sessions', headers: { authorization: `Bearer ${second.accessToken}` } })).statusCode).toBe(200);
+    } finally { await app.close(); }
   });
 });

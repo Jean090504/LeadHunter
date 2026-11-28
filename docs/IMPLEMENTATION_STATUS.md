@@ -84,6 +84,12 @@ Atualizado em 2026-11-28.
 - Banco e verificação: migration `20261128000002_session_retention` aplicada em `identity_test` e `identity`; execução manual em `identity` concluiu com zero sessões vencidas. Lint, typecheck e build passaram; 19 testes passaram com PostgreSQL local, incluindo remoção de 501 sessões em mais de um lote e preservação de hash revogado ainda válido. Não houve dependência nem variável de ambiente nova.
 - Limites: o Compose completo não foi executado neste ambiente sem Docker. A base legal do prazo e a operação periódica fora do Compose exigem definição antes da produção. Contratos HTTP, auditoria de segurança e direitos individuais continuam pendentes.
 
+## Incremento de contrato HTTP de sessões — 2026-11-28
+
+- Concluído: teste de integração por HTTP real no Fastify cobre cadastro, login, listagem autenticada, isolamento entre contas, validação de página e ID, revogação própria e bloqueio imediato do access token. A identidade agora rejeita formatos de `page` que o gateway já recusava, como `01`.
+- Infraestrutura de teste: o script restaurou `DATABASE_URL` para `identity_test` após migrar `discovery_test`, permitindo testar o módulo Nest completo sem consultar o banco errado. A primeira execução do teste encontrou erro 500 porque o módulo estava conectado ao banco de descoberta; depois da correção, a suíte passou.
+- Verificações: lint, typecheck e build passaram; 20 testes passaram com PostgreSQL local. Não houve dependência, migration ou variável de ambiente nova. O contrato gateway→identidade completo, auditoria de segurança e direitos individuais continuam pendentes.
+
 ## Próxima etapa
 
 Validar contratos HTTP e auditoria, completar direitos individuais e prosseguir no endurecimento da identidade. Antes da implantação da migration de registros legados em outros ambientes, revisar se o prazo excepcional de 30 dias é permitido para cada conjunto de dados e antecipar a exclusão quando necessário. Depois integrar descoberta automática somente com provedor cuja licença e capacidade sejam adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.

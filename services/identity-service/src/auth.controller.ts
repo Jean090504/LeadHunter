@@ -4,7 +4,7 @@ import { ActiveSession, AuthService, TokenPair } from './auth.service';
 
 const credentials = z.object({ email: z.email(), password: z.string().min(12).max(128) });
 const refreshRequest = z.object({ refreshToken: z.string().min(32).max(256) });
-const sessionListQuery = z.object({ page: z.coerce.number().int().min(1).max(10000).default(1) });
+const sessionListQuery = z.object({ page: z.string().regex(/^[1-9]\d{0,4}$/).transform(Number).refine((page) => page <= 10000).default(1) });
 
 @Controller('auth')
 export class AuthController {
