@@ -13,6 +13,13 @@ describe('importação CSV de empresas', () => {
     expect(() => parseCompanyCsv(`${header}\nLoja A,Recife,PE,Varejo,12.345.678/0001-90,id-1,\nLoja B,Recife,PE,Varejo,12345678000190,id-2,`)).toThrow('Identificador repetido na linha 3');
   });
 
+  it('preserva letras e normaliza CNPJ alfanumérico antes de detectar duplicatas', () => {
+    const value = `${header}\nLoja A,Recife,PE,Varejo,12.abc.345/01de-35,,`;
+    expect(parseCompanyCsv(value)[0]?.cnpj).toBe('12ABC34501DE35');
+    expect(() => parseCompanyCsv(`${value}\nLoja B,Recife,PE,Varejo,12ABC34501DE35,,`)).toThrow('Identificador repetido na linha 3');
+    expect(() => parseCompanyCsv(`${header}\nLoja C,Recife,PE,Varejo,12ABC34501DE3X,,`)).toThrow('CNPJ inválido');
+  });
+
   it('rejeita conteúdo incompleto, URL insegura e mais de 100 empresas', () => {
     expect(() => parseCompanyCsv(`${header}\nLoja A,Recife,PE,Varejo,,,`)).toThrow('CNPJ ou externalId');
     expect(() => parseCompanyCsv(`${header}\nLoja A,Recife,PE,Varejo,,id-1,javascript:alert(1)`)).toThrow('Website inválido');

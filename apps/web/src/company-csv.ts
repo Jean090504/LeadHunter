@@ -1,4 +1,5 @@
 import type { CompanyInput } from './api';
+import { isCnpjFormat, normalizeCnpj } from './cnpj';
 
 const columns = ['name', 'city', 'state', 'segment', 'cnpj', 'externalId', 'website'] as const;
 const states = new Set(['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO']);
@@ -60,9 +61,9 @@ export function parseCompanyCsv(raw: string): CompanyInput[] {
     const record = Object.fromEntries(header.map((column, columnIndex) => [column, row[columnIndex]?.trim() ?? ''])) as Record<(typeof columns)[number], string>;
     const { name, city, segment, externalId, website } = record;
     const state = record.state.toUpperCase();
-    const cnpj = record.cnpj.replace(/[.\-/\s]/g, '');
+    const cnpj = normalizeCnpj(record.cnpj);
     if (name.length < 2 || name.length > 160 || city.length < 2 || city.length > 100 || segment.length < 2 || segment.length > 100 || !states.has(state)) throw new Error(`Nome, cidade, UF ou segmento inválido na linha ${line}.`);
-    if (record.cnpj && !/^\d{14}$/.test(cnpj)) throw new Error(`CNPJ inválido na linha ${line}.`);
+    if (record.cnpj && !isCnpjFormat(cnpj)) throw new Error(`CNPJ inválido na linha ${line}.`);
     if (externalId.length > 120 || (!cnpj && !externalId)) throw new Error(`Informe CNPJ ou externalId válido na linha ${line}.`);
     if (website) {
       try {

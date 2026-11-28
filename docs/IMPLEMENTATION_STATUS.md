@@ -34,6 +34,7 @@ Atualizado em 2026-11-28.
 - Contrato OpenAPI 3.1 das sete operações de organizações e descoberta; lint verifica as 17 operações atuais do gateway.
 - Importação CSV na interface para até 100 empresas por lote autorizado, com validação local de UTF-8, colunas, identificadores e URLs antes do envio ao contrato existente.
 - Link HTTPS opcional da fonte declarado na importação manual ou CSV, persistido por lote e empresa e exposto na listagem e exportação, sem acesso automático ao endereço.
+- CNPJ alfanumérico aceito na importação e supressão, com normalização de letras para maiúsculas e preservação dos CNPJs numéricos.
 
 ## Em desenvolvimento
 
@@ -232,3 +233,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: importações manuais e CSV aceitam `sourceUrl` HTTPS opcional, sem credenciais, parâmetros ou fragmentos. O serviço armazena o link com o lote e cada empresa nova; a listagem e exportação o retornam, e a interface permite abrir o endereço informado. Registros antigos têm valor nulo. ADR 0017 documenta privacidade, custo e limites. A confirmação de direitos continua obrigatória e o link não é acessado nem verificado automaticamente.
 - Verificações: migration `20261128000008_import_source_url` aplicada em `discovery_test` e `discovery`; lint, typecheck, build e 48 testes passaram com PostgreSQL local. O teste de integração cobre persistência, exportação, ausência opcional do link e recusa de URL HTTP, credenciais, parâmetros e fragmentos. Uma execução intermediária da suíte falhou porque a fixture de link opcional compartilhou tenant com outro teste; a fixture foi isolada e a suíte completa passou. O build exibiu apenas os avisos já conhecidos do Rollup sobre comentários em Zod. Não houve dependência ou variável de ambiente nova.
 - Limites: o link declarado não comprova existência da empresa, licença ou direitos de publicação. Links externos podem apontar para conteúdo malicioso. Revisão jurídica das fontes e do uso comercial ainda é necessária. Compose completo e fluxo visual não foram validados neste computador sem Docker/WSL.
+
+## Incremento de CNPJ alfanumérico — 2026-11-28
+
+- Concluído: importação por API, formulário manual e CSV aceita 12 posições alfanuméricas seguidas de dois dígitos numéricos. Letras minúsculas são normalizadas para maiúsculas antes da deduplicação, persistência e supressão. CNPJs numéricos existentes permanecem iguais; não houve migration. ADR 0018 registra a decisão com referência à Receita Federal.
+- Verificações: lint, typecheck, build e 50 testes passaram com PostgreSQL local. Os testes novos cobrem CSV com letras e pontuação, duplicata com diferença de caixa, dígitos finais inválidos, importação, deduplicação e supressão pela API. O build exibiu apenas os avisos anteriores do Rollup sobre comentários em Zod. Não houve dependência, variável de ambiente ou limite de serviço novo.
+- Limites: a regra verifica formato, não dígitos verificadores nem existência ou situação cadastral na Receita Federal. CNPJ informado continua sendo dado declarado pelo usuário. Compose completo e fluxo visual seguem sem validação neste computador sem Docker/WSL.

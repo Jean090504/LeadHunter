@@ -9,7 +9,7 @@ import { SuppressionService } from './suppression.service';
 const companySchema = z.object({
   name: z.string().trim().min(2).max(160), city: z.string().trim().min(2).max(100),
   state: z.string().trim().regex(/^[A-Z]{2}$/), segment: z.string().trim().min(2).max(100),
-  cnpj: z.string().regex(/^\d{14}$/).optional(), externalId: z.string().trim().min(1).max(120).optional(),
+  cnpj: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{12}[0-9]{2}$/).optional(), externalId: z.string().trim().min(1).max(120).optional(),
   website: z.url().max(500).refine((value) => /^https?:\/\//.test(value)).optional(),
 }).refine((value) => Boolean(value.cnpj || value.externalId));
 const importSchema = z.object({
@@ -26,7 +26,7 @@ const importSchema = z.object({
 });
 const listSchema = z.object({ city: z.string().trim().max(100).optional(), state: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).optional(), segment: z.string().trim().max(100).optional(), page: z.coerce.number().int().min(1).max(10000).default(1) });
 const suppressionSchema = z.object({
-  cnpj: z.string().regex(/^\d{14}$/).optional(),
+  cnpj: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{12}[0-9]{2}$/).optional(),
   sourceName: z.string().trim().min(2).max(120).optional(),
   externalId: z.string().trim().min(1).max(120).optional(),
   retentionDays: z.number().int().min(1).max(365),

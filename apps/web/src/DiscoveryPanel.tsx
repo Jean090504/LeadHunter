@@ -4,6 +4,7 @@ import { api, ApiError, Company, CompanyInput } from './api';
 import { ExportPanel } from './ExportPanel';
 import { CsvImportPanel } from './CsvImportPanel';
 import { ImportAttempt } from './import-attempt';
+import { normalizeCnpj } from './cnpj';
 
 const states = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 
@@ -29,7 +30,7 @@ export function DiscoveryPanel({ accessToken, organizationId, canErase }: { acce
     if (!rightsConfirmed) { setMessage('Confirme os direitos de uso dos dados antes de importar.'); return; }
     setBusy(true); setMessage('');
     try {
-      const normalized: CompanyInput = { ...company, name: company.name.trim(), city: company.city.trim(), state: company.state.trim().toUpperCase(), segment: company.segment.trim(), cnpj: company.cnpj?.replace(/\D/g, '') || undefined, externalId: company.externalId?.trim() || undefined, website: company.website?.trim() || undefined };
+      const normalized: CompanyInput = { ...company, name: company.name.trim(), city: company.city.trim(), state: company.state.trim().toUpperCase(), segment: company.segment.trim(), cnpj: company.cnpj ? normalizeCnpj(company.cnpj) || undefined : undefined, externalId: company.externalId?.trim() || undefined, website: company.website?.trim() || undefined };
       const normalizedSource = sourceName.trim();
       const normalizedSourceUrl = sourceUrl.trim() || undefined;
       const idempotencyKey = importAttempt.current.keyFor(JSON.stringify({ organizationId, sourceName: normalizedSource, sourceUrl: normalizedSourceUrl, retentionDays, company: normalized }));
