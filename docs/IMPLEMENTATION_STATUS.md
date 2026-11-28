@@ -14,6 +14,7 @@ Atualizado em 2026-11-28.
 - Gateway com rotas fixas e validação preliminar de JWT; interface web de cadastro, login e organizações sem dados fictícios.
 - Dockerfiles e Compose para web, gateway e identidade; Redis e RabbitMQ configurados em perfis opcionais.
 - Serviço de descoberta com banco PostgreSQL próprio, importação de lotes de até 100 empresas, proveniência declarada, auditoria inicial do importador, idempotência e deduplicação por identificador. Consulta por cidade/segmento com paginação e verificação de associação à organização em identidade.
+- Leitor local de extratos PBF OpenStreetMap que gera NDJSON de candidatos com URL e ID OSM, atribuição ODbL, UF confirmada nas tags e horário de processamento. Ainda não integra esses candidatos à aplicação.
 - Exclusão transacional dos dados de descoberta de uma organização por proprietário, com confirmação explícita e evento mínimo de auditoria.
 - Retenção por lote de 1 a 365 dias, busca que omite empresas vencidas e rotina separada para expurgo de empresas, lotes e eventos antigos de auditoria. Compose agenda a rotina diariamente. ADR 0004 registra custo e limites.
 - Migração dos registros anteriores à retenção com janela excepcional de 30 dias; colunas de vencimento obrigatórias no banco e consulta limitada a registros ativos.
@@ -129,9 +130,9 @@ Atualizado em 2026-11-28.
 - Verificações: lint, typecheck e build passaram; 24 testes passaram, incluindo três testes da coleta no navegador (cursores, ciclo e limite) e 21 testes de serviços com PostgreSQL local. Não houve dependência, migration ou variável de ambiente nova.
 - Limites: tela ainda sem teste visual automatizado; a API não fornece snapshot, e a interface não cobre arquivos maiores que o limite local. Docker/Compose completo permanece sem validação neste ambiente.
 
-## Próxima etapa
+## Pendências gerais
 
-Completar direitos individuais nos dados de descoberta e prosseguir no endurecimento da identidade. Antes da implantação da migration de registros legados em outros ambientes, revisar se o prazo excepcional de 30 dias é permitido para cada conjunto de dados e antecipar a exclusão quando necessário. Depois integrar descoberta automática somente com provedor cuja licença e capacidade sejam adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.
+Completar direitos individuais nos dados de descoberta e prosseguir no endurecimento da identidade. Antes da implantação da migration de registros legados em outros ambientes, revisar se o prazo excepcional de 30 dias é permitido para cada conjunto de dados e antecipar a exclusão quando necessário. A descoberta automática ainda depende de catálogo e condições de licença adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.
 
 ## Incremento de troca de senha — 2026-11-28
 
@@ -156,3 +157,10 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: especificação OpenAPI 3.1 para as sete operações atuais de organizações e descoberta no gateway. Inclui papéis de acesso, entrada de importação, filtros, supressão, exclusão e exportação. O verificador do lint compara as 17 operações atuais do gateway e resolve referências dos dois contratos.
 - Verificações: lint e conferência das 17 rotas passaram; typecheck, build e 26 testes passaram com PostgreSQL local. Não houve alteração de API, dependência, migration ou variável de ambiente.
 - Limites: o contrato descreve apenas o fluxo manual existente; pesquisas externas e eventos assíncronos ainda não têm contratos porque não foram implementados. A checagem automática cobre caminhos, métodos e referências, não todos os esquemas de resposta. Docker/Compose completo segue sem validação neste ambiente.
+
+## Incremento de leitura de extratos OpenStreetMap — 2026-11-28
+
+- Concluído: comando local `osm:extract` lê PBF regional da Geofabrik e escreve até 10 mil candidatos NDJSON, sem consultar APIs públicas, websites ou banco. Filtra objetos `shop`/`office` com nome, cidade e UF explícitas; preserva ID/URL OSM, atribuição ODbL, nome do extrato e horário de processamento. ADR 0014 registra dependência, custo, privacidade e limite de uso.
+- Fonte real: `norte-261126.osm.pbf` (161.811.744 bytes), checksum MD5 publicado pela Geofabrik `c8eb12989280585c1fb48bcc4a0dc686` e checksum local idêntico. Dos 29.980.361 objetos lidos, 10 candidatos de Rondônia passaram pelo filtro. Diagnóstico do extrato: 10.645 objetos `shop`/`office`, 1.903 com cidade e só 20 com cidade e UF; o filtro estrito limita muito a cobertura. Arquivos PBF e NDJSON de ensaio ficaram no diretório temporário, fora do repositório e do banco.
+- Verificações: lint, typecheck e build passaram; 29 testes passaram com PostgreSQL local, incluindo três testes de seleção e proveniência OSM. O processamento completo do extrato real terminou sem erro. Não houve migration nem variável de ambiente nova. A dependência `osm-pbf-parser-node` 1.1.4 é descontinuada e fica restrita ao comando local; substituição ou auditoria é necessária antes de ingestão contínua. `pnpm audit --prod --audit-level high` apontou GHSA-7589-6fvf-x4pw em `effect` 3.21.0, dependência já presente por Prisma e resolvida também como peer opcional do formulário; correção fica para incremento próprio. Docker/Compose completo e tela visual seguem sem validação neste ambiente.
+- Próximo passo: associar cidades a UFs por fonte oficial verificável, manter catálogo OSM separado dos dados de clientes, exibir atribuição e criar atualização/retenção próprias. Revisão jurídica da ODbL e da finalidade comercial é necessária antes de publicar resultados OSM. Permanecem também direitos individuais completos na descoberta, recuperação de senha, verificação de e-mail, proteção distribuída contra abuso, inteligência digital e CRM.
