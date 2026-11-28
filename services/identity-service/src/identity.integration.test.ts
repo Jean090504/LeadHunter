@@ -40,7 +40,13 @@ integration('Identity integration with PostgreSQL', () => {
     expect(await organizations.list(`Bearer ${secondTokens.accessToken}`)).toEqual([]);
 
     const rotated = await auth.refresh(firstTokens.refreshToken);
+    await expect(organizations.list(`Bearer ${firstTokens.accessToken}`)).rejects.toThrow('Token inválido');
+    expect((await organizations.list(`Bearer ${rotated.accessToken}`)).map((item) => item.id)).toContain(created.id);
     await expect(auth.refresh(firstTokens.refreshToken)).rejects.toThrow('Sessão inválida');
     await expect(auth.refresh(rotated.refreshToken)).rejects.toThrow('Sessão inválida');
+    await expect(organizations.list(`Bearer ${rotated.accessToken}`)).rejects.toThrow('Token inválido');
+    expect((await organizations.list(`Bearer ${secondTokens.accessToken}`))).toEqual([]);
+    await auth.logout(secondTokens.refreshToken);
+    await expect(organizations.list(`Bearer ${secondTokens.accessToken}`)).rejects.toThrow('Token inválido');
   });
 });
