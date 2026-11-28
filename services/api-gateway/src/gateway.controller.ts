@@ -56,7 +56,15 @@ export class GatewayController {
   async importCompanies(@Param('organizationId') organizationId: string, @Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
     await this.identity.authorize(authorization);
-    const result = await this.discovery.forward('POST', organizationId, {}, body, authorization, request.id);
+    const result = await this.discovery.forward('POST', organizationId, {}, body, authorization, request.id, 'import');
+    reply.code(result.status).send(result.body);
+  }
+
+  @Post('organizations/:organizationId/companies/suppressions')
+  async suppressCompany(@Param('organizationId') organizationId: string, @Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+    await this.identity.authorize(authorization);
+    const result = await this.discovery.forward('POST', organizationId, {}, body, authorization, request.id, 'suppressions');
     reply.code(result.status).send(result.body);
   }
 

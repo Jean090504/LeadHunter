@@ -27,7 +27,7 @@ Atualizado em 2026-11-28.
 ## Pendente
 
 - Descoberta automática por provedor autorizado, inteligência digital, CRM, automação e preparação operacional; completar gateway e interface para produção.
-- Definir contratos OpenAPI, eventos, supressão de reimportações e integrações autorizadas quando os fluxos correspondentes forem implementados.
+- Definir contratos OpenAPI, eventos e integrações autorizadas quando os fluxos correspondentes forem implementados.
 - A avaliação inicial de OSM em `docs/integrations/openstreetmap.md` desaconselha instâncias públicas como fonte operacional do SaaS; escolher provedor contratado, instância própria ou importação autorizada.
 - Validar juridicamente fontes, termos, base legal e retenção antes de coletar dados reais.
 
@@ -55,6 +55,14 @@ Atualizado em 2026-11-28.
 - A rotina de retenção executou localmente sem registros expirados e reportou zero exclusões. O teste com PostgreSQL verificou expiração, limpeza e registro do evento.
 - Migration de registros legados aplicada em `discovery` e `discovery_test`. Duas fixtures sem vencimento, uma empresa e um lote, receberam data entre 29 e 31 dias após a aplicação; ambas foram removidas depois da verificação. Lint, typecheck, build e os 14 testes passaram novamente.
 
+## Incremento de supressão — 2026-11-28
+
+- Concluído: proprietário pode suprimir CNPJ ou par fonte/ID externo por 1 a 365 dias. A operação remove empresas correspondentes, registra HMAC dos identificadores encontrados e impede reimportação até o vencimento. A interface oferece a ação por empresa; gateway expõe a rota fixa. A exclusão total da organização também elimina suas supressões. ADR 0005 descreve a decisão e seus limites.
+- Retenção: supressões vencidas são ignoradas imediatamente e removidas na execução da rotina. `SUPPRESSION_SECRET` é obrigatório, com no mínimo 32 bytes, e foi configurado no `.env` local ignorado pelo Git. A chave precisa permanecer estável durante o prazo das supressões.
+- Banco: migration `20261128000005_company_suppression` aplicada em `discovery` e `discovery_test`. A importação, supressão e exclusão total usam bloqueio transacional por organização; o teste cobre isolamento, associação de identificadores, expiração e restrição a proprietário.
+- Verificações: lint, typecheck e build passaram; 15 testes passaram com PostgreSQL local. A primeira execução falhou porque Prisma não desserializa o retorno `void` de `pg_advisory_xact_lock`; a consulta passou a retornar booleano e a suíte completa passou. O frontend ainda não tem testes automatizados. Compose não foi executado neste ambiente sem Docker; o fluxo visual da nova ação não foi verificado nesta etapa.
+- Pendente: contratos OpenAPI, atendimento individual completo a titulares, revisão jurídica de prazos e fonte para descoberta automática. Supressão não identifica empresas que apareçam com identificadores diferentes dos conhecidos; rotação da chave requer migração coordenada ou perda dos bloqueios.
+
 ## Próxima etapa
 
-Validar contratos HTTP e auditoria, implementar supressão e endurecer sessão. Antes da implantação da migration de registros legados, revisar se o prazo excepcional de 30 dias é permitido para cada conjunto de dados e antecipar a exclusão quando necessário. Depois integrar descoberta automática somente com provedor cuja licença e capacidade sejam adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.
+Validar contratos HTTP e auditoria, completar direitos individuais e endurecer sessão. Antes da implantação da migration de registros legados em outros ambientes, revisar se o prazo excepcional de 30 dias é permitido para cada conjunto de dados e antecipar a exclusão quando necessário. Depois integrar descoberta automática somente com provedor cuja licença e capacidade sejam adequadas ao uso comercial. O Compose ainda precisa ser executado em ambiente com Docker.

@@ -8,7 +8,7 @@ async function main(): Promise<void> {
   try {
     const result = await new RetentionService(prisma).purge(new Date(), auditRetentionDays);
     // Somente contagens agregadas são registradas; nenhuma empresa ou usuário aparece no log.
-    console.log(`Retenção concluída: ${result.deletedCompanies} empresas, ${result.deletedBatches} lotes e ${result.deletedAuditEvents} eventos de auditoria excluídos.`);
+    console.log(`Retenção concluída: ${result.deletedCompanies} empresas, ${result.deletedBatches} lotes, ${result.deletedSuppressions} supressões e ${result.deletedAuditEvents} eventos de auditoria excluídos.`);
   } finally { await prisma.$disconnect(); }
 }
 

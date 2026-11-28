@@ -55,3 +55,15 @@ model ErasureEvent {
   @@index([organizationId, createdAt])
   @@index([createdAt])
 }
+
+model CompanySuppression {
+  id             String   @id @default(uuid())
+  organizationId String
+  identifierHash String
+  actorUserId    String
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+
+  @@unique([organizationId, identifierHash])
+  @@index([expiresAt])
+}
