@@ -25,6 +25,7 @@ Atualizado em 2026-11-28.
 - Eventos persistidos de login, rotação, logout, revogação e reuso efetivo de refresh token, com expurgo após 90 dias. ADR 0009 registra privacidade e limites.
 - Consulta paginada da própria atividade de segurança pela identidade e pelo gateway, com apresentação na interface.
 - Exportação paginada de perfil, vínculos, histórico de sessões e eventos da própria conta na identidade, com rota fixa no gateway. ADR 0010 documenta limites.
+- Exportação paginada de empresas ativas, lotes ativos e eventos de exclusão para proprietários da organização, com rota fixa no gateway. ADR 0011 documenta limites.
 
 ## Em desenvolvimento
 
@@ -110,6 +111,12 @@ Atualizado em 2026-11-28.
 - Concluído: `GET /api/v1/auth/data-export/:section?after=<uuid>` permite recuperar perfil, vínculos, sessões e eventos da própria conta em páginas de até 100 registros, com cursor. Gateway e identidade exigem access token; a identidade filtra pelo usuário verificado e ambas as rotas definem `Cache-Control: no-store`. Senha, tokens e hashes ficam fora das respostas.
 - Banco e validação: migration `20261128000004_identity_export_indexes` adiciona índices de usuário e ID a sessões e eventos e foi aplicada em `identity_test` e `identity`. O teste HTTP percorreu 101 eventos sem duplicidade, confirmou isolamento entre contas e omissão de campos sensíveis. Lint, typecheck, build e 20 testes passaram com PostgreSQL local. Não houve dependência nem variável de ambiente nova.
 - Limites: exportação apenas do domínio de identidade, sem snapshot entre páginas nem download único na interface. Dados de descoberta, solicitação de exclusão de conta e revisão jurídica seguem pendentes. O Compose completo ainda depende de ambiente com Docker.
+
+## Incremento de exportação da descoberta — 2026-11-28
+
+- Concluído: `GET /api/v1/organizations/:organizationId/companies/export/:section?after=<uuid>` expõe páginas de até 100 empresas, lotes ou eventos de exclusão. Somente `OWNER` pode exportar. O serviço valida associação pela identidade e aplica organização em todas as consultas; empresas e lotes vencidos são omitidos. Hashes, chaves de idempotência e IDs dos atores não saem na resposta.
+- Banco e verificações: migration `20261128000006_discovery_export_indexes` adiciona índices por organização e ID para o cursor e foi aplicada em `discovery_test` e `discovery`. Lint, typecheck, build e 21 testes passaram com PostgreSQL local. O teste percorre 101 empresas sem duplicidade, nega membro e outra organização, omite vencidos e campos operacionais. A primeira execução falhou por ordem incorreta dos argumentos no teste direto do controlador; o teste foi corrigido e a suíte passou. Não houve dependência nem variável de ambiente nova.
+- Limites: a API não fornece snapshot nem download único na interface. A revisão jurídica sobre dados de terceiros e fontes continua pendente; o Compose completo ainda não foi executado sem Docker.
 
 ## Próxima etapa
 

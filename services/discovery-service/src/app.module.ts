@@ -4,6 +4,8 @@ import { CompanyController } from './company.controller';
 import { HealthController } from './health.controller';
 import { PrismaService } from './prisma.service';
 import { SuppressionService } from './suppression.service';
+import { CompanyExportController } from './company-export.controller';
+import { CompanyExportService } from './company-export.service';
 
-@Module({ controllers: [CompanyController, HealthController], providers: [AccessService, PrismaService, SuppressionService] })
+@Module({ controllers: [CompanyController, CompanyExportController, HealthController], providers: [AccessService, PrismaService, SuppressionService, CompanyExportService] })
 export class AppModule {}

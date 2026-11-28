@@ -25,6 +25,7 @@ model Company {
   @@unique([organizationId, cnpj])
   @@unique([organizationId, sourceName, externalId])
   @@index([organizationId, city, segment])
+  @@index([organizationId, id])
   @@index([expiresAt])
 }
 
@@ -40,6 +41,7 @@ model ImportBatch {
   expiresAt      DateTime
 
   @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, id])
   @@index([expiresAt])
 }
 
@@ -53,6 +55,7 @@ model ErasureEvent {
   createdAt        DateTime @default(now())
 
   @@index([organizationId, createdAt])
+  @@index([organizationId, id])
   @@index([createdAt])
 }
 
