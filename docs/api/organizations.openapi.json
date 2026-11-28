@@ -89,6 +89,7 @@
         "summary": "Listar empresas ativas da organização", "parameters": [
           { "$ref": "#/components/parameters/OrganizationId" },
           { "name": "city", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
+          { "name": "state", "in": "query", "schema": { "type": "string", "pattern": "^[A-Za-z]{2}$" }, "description": "UF exata; letras minúsculas são aceitas." },
           { "name": "segment", "in": "query", "schema": { "type": "string", "maxLength": 100 } },
           { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 10000 }, "description": "Padrão 1; 20 itens por página." }
         ],
