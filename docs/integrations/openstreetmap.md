@@ -12,4 +12,6 @@ Não conectar o SaaS a Nominatim ou Overpass públicos como fonte operacional de
 
 ## Leitor local de extratos
 
-O comando `osm:extract` do serviço de descoberta lê um `.osm.pbf` já baixado e produz NDJSON com candidatos identificados por URL e ID OSM, atribuição ODbL, nome do extrato e data de processamento. Exige nome, categoria comercial (`shop` ou `office`), cidade e UF declaradas nas tags do objeto. O arquivo de saída não é importado automaticamente. Veja [ADR 0014](../adr/0014-leitura-extratos-osm.md) e o [README do serviço](../../services/discovery-service/README.md).
+O comando `osm:extract` do serviço de descoberta lê um `.osm.pbf` já baixado e produz NDJSON com candidatos identificados por URL e ID OSM, atribuição ODbL, nome do extrato e data de processamento. Exige nome, categoria comercial (`shop` ou `office`) e cidade; a UF precisa estar na tag OSM ou ser associada a um nome de município único no cadastro local derivado do IBGE. O arquivo de saída não é importado automaticamente. Veja [ADR 0014](../adr/0014-leitura-extratos-osm.md) e o [README do serviço](../../services/discovery-service/README.md).
+
+O comando local `osm:catalog:import` pode guardar esse NDJSON em tabela interna separada dos dados de clientes. A substituição por UF é atômica e os registros expiram 30 dias após o processamento. Não há rota de consulta ou publicação desse catálogo. Atribuição visível, atualização operacional automatizada e revisão jurídica continuam necessárias antes de ativar descoberta comercial. Veja [ADR 0016](../adr/0016-catalogo-osm-interno.md).

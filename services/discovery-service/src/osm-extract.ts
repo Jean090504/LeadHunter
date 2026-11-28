@@ -55,7 +55,7 @@ export function toOsmCandidate(entity: OsmEntity, state: string): OsmCandidate |
   const name = tags.name?.trim();
   const city = tags['addr:city']?.trim();
   const taggedState = tags['addr:state'];
-  if (!name || name.length < 2 || name.length > 160 || !city || city.length < 2 || city.length > 100) return null;
+  if (!name || name.length < 2 || name.length > 160 || !city || city.length < 2 || city.length > 100 || /[\x00-\x1f]/.test(name) || /[\x00-\x1f]/.test(city)) return null;
   const knownStates = municipalityStates[fold(city)];
   let locationEvidence: OsmCandidate['locationEvidence'];
   if (taggedState) {
@@ -69,7 +69,7 @@ export function toOsmCandidate(entity: OsmEntity, state: string): OsmCandidate |
     locationEvidence = 'ibge:municipality-name';
   }
   const segment = `${category}:${kind}`;
-  if (segment.length > 100) return null;
+  if (segment.length > 100 || /[\x00-\x1f]/.test(segment)) return null;
   const externalId = `${entity.type}/${entity.id}`;
   const rawWebsite = tags.website ?? tags['contact:website'];
   let website: string | undefined;

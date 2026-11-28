@@ -70,3 +70,24 @@ model CompanySuppression {
   @@unique([organizationId, identifierHash])
   @@index([expiresAt])
 }
+
+// Catálogo de fonte, sem organizationId: não participa da importação nem das buscas de clientes.
+model OsmCatalogCandidate {
+  externalId        String   @id
+  name              String
+  city              String
+  state             String
+  segment           String
+  website           String?
+  sourceUrl         String
+  attribution       String
+  locationEvidence  String
+  locationSourceUrl String?
+  extractFile       String
+  processedAt       DateTime
+  importedAt        DateTime @default(now())
+  expiresAt         DateTime
+
+  @@index([state, city, segment])
+  @@index([expiresAt])
+}

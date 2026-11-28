@@ -41,4 +41,9 @@ describe('extração OSM', () => {
     expect(toOsmCandidate({ ...entity, tags: { ...entity.tags, 'addr:city': 'Cidade Inexistente' } }, 'AC'))
       .toHaveProperty('locationEvidence', 'osm:addr:state');
   });
+
+  it('descarta controles de texto em campos externos antes de gerar NDJSON', () => {
+    expect(toOsmCandidate({ ...entity, tags: { ...entity.tags, name: 'Loja\nForjada' } }, 'AC')).toBeNull();
+    expect(toOsmCandidate({ ...entity, tags: { ...entity.tags, shop: 'books\rspoof' } }, 'AC')).toBeNull();
+  });
 });
