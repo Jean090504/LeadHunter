@@ -7,6 +7,7 @@ import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { api, ApiError, Tokens } from './api';
 import { DiscoveryPanel } from './DiscoveryPanel';
+import { SessionsPanel } from './SessionsPanel';
 
 const credentialsSchema = z.object({ email: z.email('Informe um e-mail válido.'), password: z.string().min(12, 'A senha deve ter pelo menos 12 caracteres.') });
 type Credentials = z.infer<typeof credentialsSchema>;
@@ -100,6 +101,7 @@ function Dashboard({ accessToken, onSignOut }: { accessToken: string; onSignOut:
       <div className="roadmap-note"><Sparkles size={20} /><div><strong>Importação de empresas</strong><span>Selecione uma organização para registrar empresas de uma fonte autorizada.</span></div></div>
       <label htmlFor="selected-organization">Organização para descoberta</label><select id="selected-organization" value={selectedId} onChange={(event) => setSelectedId(event.target.value)}><option value="">Selecione...</option>{organizations.data?.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}</select>
       {selectedId && <DiscoveryPanel key={selectedId} accessToken={accessToken} organizationId={selectedId} canErase={organizations.data?.find((organization) => organization.id === selectedId)?.role === 'OWNER'} />}
+      <SessionsPanel accessToken={accessToken} onSignOut={onSignOut} />
     </main>
   </div>;
 }

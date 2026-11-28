@@ -1,9 +1,10 @@
-import { BadRequestException, Body, Controller, Inject, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
-import { AuthService, TokenPair } from './auth.service';
+import { ActiveSession, AuthService, TokenPair } from './auth.service';
 
 const credentials = z.object({ email: z.email(), password: z.string().min(12).max(128) });
 const refreshRequest = z.object({ refreshToken: z.string().min(32).max(256) });
+const sessionListQuery = z.object({ page: z.coerce.number().int().min(1).max(10000).default(1) });
 
 @Controller('auth')
 export class AuthController {
@@ -36,5 +37,20 @@ export class AuthController {
     if (!parsed.success) throw new BadRequestException('Refresh token inválido');
     await this.auth.logout(parsed.data.refreshToken);
     return { success: true };
+  }
+
+  @Get('sessions')
+  async listSessions(@Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: ActiveSession[]; page: number; total: number }> {
+    const { userId, sessionId } = await this.auth.verifyAccessToken(authorization);
+    const parsed = sessionListQuery.safeParse(query);
+    if (!parsed.success) throw new BadRequestException('Página inválida');
+    return this.auth.listSessions(userId, sessionId, parsed.data.page);
+  }
+
+  @Post('sessions/:sessionId/revoke')
+  async revokeSession(@Headers('authorization') authorization: string | undefined, @Param('sessionId') sessionId: string): Promise<{ revoked: boolean }> {
+    const { userId } = await this.auth.verifyAccessToken(authorization);
+    if (!z.uuid().safeParse(sessionId).success) throw new BadRequestException('Sessão inválida');
+    return this.auth.revokeSession(userId, sessionId);
   }
 }

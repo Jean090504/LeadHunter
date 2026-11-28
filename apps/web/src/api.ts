@@ -1,5 +1,6 @@
 export interface Tokens { accessToken: string; refreshToken: string }
 export interface Organization { id: string; name: string; role: 'OWNER' | 'MEMBER' }
+export interface ActiveSession { id: string; createdAt: string; expiresAt: string; current: boolean }
 export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; importedAt: string; expiresAt: string }
 export interface CompanyInput { name: string; city: string; state: string; segment: string; cnpj?: string; externalId?: string; website?: string }
 
@@ -26,6 +27,8 @@ export const api = {
   register: (email: string, password: string): Promise<{ id: string; email: string }> => request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
   login: (email: string, password: string): Promise<Tokens> => request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   logout: (refreshToken: string): Promise<{ success: true }> => request('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
+  sessions: (accessToken: string, page: number): Promise<{ items: ActiveSession[]; page: number; total: number }> => request(`/auth/sessions?page=${page}`, { headers: { Authorization: `Bearer ${accessToken}` } }),
+  revokeSession: (accessToken: string, sessionId: string): Promise<{ revoked: boolean }> => request(`/auth/sessions/${sessionId}/revoke`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` } }),
   organizations: (accessToken: string): Promise<Organization[]> => request('/organizations', { headers: { Authorization: `Bearer ${accessToken}` } }),
   createOrganization: (accessToken: string, name: string): Promise<Organization> => request('/organizations', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ name }) }),
   companies: (accessToken: string, organizationId: string, filters: { city?: string; segment?: string; page?: number }): Promise<{ items: Company[]; total: number; page: number }> => request(`/organizations/${organizationId}/companies?${new URLSearchParams(Object.entries(filters).filter(([, value]) => Boolean(value)).map(([key, value]) => [key, String(value)])).toString()}`, { headers: { Authorization: `Bearer ${accessToken}` } }),
