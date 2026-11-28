@@ -98,6 +98,15 @@ export class GatewayController {
     reply.code(result.status).send(result.body);
   }
 
+  @Get('organizations/:organizationId/candidates/osm')
+  async listOsmCandidates(@Param('organizationId') organizationId: string, @Query() query: { state?: string; city?: string; segment?: string; page?: string }, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    const result = await this.discovery.forward('GET', organizationId, query, undefined, authorization, request.id, 'candidates/osm');
+    reply.code(result.status).send(result.body);
+  }
+
   @Get('organizations/:organizationId/companies/export/:section')
   async exportCompanies(@Param('organizationId') organizationId: string, @Param('section') section: string, @Query('after') after: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     const validSection = ['companies', 'batches', 'erasures'].includes(section);

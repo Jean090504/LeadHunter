@@ -2,6 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OsmCatalogService, parseOsmCatalog } from './osm-catalog';
 import { toOsmCandidate } from './osm-extract';
 import { PrismaService } from './prisma.service';
+import { OsmCandidateController } from './osm-candidate.controller';
+import { AccessService } from './access.service';
+import { ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
 
 const processedAt = new Date().toISOString();
 const fixture = {
@@ -57,5 +60,31 @@ describe.skipIf(!databaseUrl)('catálogo OSM no PostgreSQL', () => {
     ]);
     expect(await prisma.osmCatalogCandidate.count({ where: { state: 'AC' } })).toBe(1);
     expect(await prisma.company.findUnique({ where: { id: company.id } })).toMatchObject({ name: company.name, organizationId });
+  });
+
+  it('consulta candidatos ativos por organização autorizada e respeita a chave de publicação', async () => {
+    const allowedOrganization = crypto.randomUUID();
+    const access = { requireMembership: async (id: string, authorization: string | undefined) => {
+      if (id !== allowedOrganization || authorization !== `Bearer ${allowedOrganization}`) throw new ForbiddenException();
+      return { userId: crypto.randomUUID(), role: 'OWNER' as const };
+    } } as AccessService;
+    const controller = new OsmCandidateController(access, prisma);
+    const previous = process.env.OSM_CATALOG_SEARCH_ENABLED;
+    try {
+      await catalog.replace('AC', encode([fixture]));
+      delete process.env.OSM_CATALOG_SEARCH_ENABLED;
+      await expect(controller.list(allowedOrganization, `Bearer ${allowedOrganization}`, { state: 'AC' })).rejects.toBeInstanceOf(ServiceUnavailableException);
+      process.env.OSM_CATALOG_SEARCH_ENABLED = 'true';
+      const result = await controller.list(allowedOrganization, `Bearer ${allowedOrganization}`, { state: 'ac', city: 'rio', segment: 'books' });
+      expect(result).toMatchObject({ total: 1, page: 1, items: [{ sourceUrl: fixture.sourceUrl, attribution: fixture.attribution, locationEvidence: fixture.locationEvidence }] });
+      expect((await controller.list(allowedOrganization, `Bearer ${allowedOrganization}`, { state: 'AC', city: 'outra' })).total).toBe(0);
+      await expect(controller.list(allowedOrganization, `Bearer ${allowedOrganization}`, { state: 'XX' })).rejects.toThrow('Filtros OSM inválidos');
+      await expect(controller.list(allowedOrganization, 'Bearer outra-organizacao', { state: 'AC' })).rejects.toBeInstanceOf(ForbiddenException);
+      await prisma.osmCatalogCandidate.update({ where: { externalId: fixture.externalId }, data: { expiresAt: new Date(Date.now() - 1000) } });
+      expect((await controller.list(allowedOrganization, `Bearer ${allowedOrganization}`, { state: 'AC' })).total).toBe(0);
+    } finally {
+      if (previous === undefined) delete process.env.OSM_CATALOG_SEARCH_ENABLED;
+      else process.env.OSM_CATALOG_SEARCH_ENABLED = previous;
+    }
   });
 });

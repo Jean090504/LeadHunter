@@ -73,6 +73,7 @@ services:
       IDENTITY_URL: http://identity:3001
       DISCOVERY_PORT: 3002
       SUPPRESSION_SECRET: ${SUPPRESSION_SECRET:?Defina SUPPRESSION_SECRET no ambiente}
+      OSM_CATALOG_SEARCH_ENABLED: ${OSM_CATALOG_SEARCH_ENABLED:-false}
     depends_on:
       discovery-db:
         condition: service_healthy

@@ -10,8 +10,9 @@ export class DiscoveryProxy {
     this.baseUrl = new URL(configured);
     if (!['http:', 'https:'].includes(this.baseUrl.protocol)) throw new Error('DISCOVERY_URL deve usar HTTP ou HTTPS');
   }
-  async forward(method: 'GET' | 'POST' | 'DELETE', organizationId: string, query: { name?: string; city?: string; state?: string; segment?: string; page?: string; after?: string }, body: unknown, authorization: string | undefined, correlationId: string, action?: 'import' | 'suppressions' | 'export/companies' | 'export/batches' | 'export/erasures'): Promise<ProxyResult> {
-    const url = new URL(`/api/v1/organizations/${organizationId}/companies${action ? `/${action}` : ''}`, this.baseUrl);
+  async forward(method: 'GET' | 'POST' | 'DELETE', organizationId: string, query: { name?: string; city?: string; state?: string; segment?: string; page?: string; after?: string }, body: unknown, authorization: string | undefined, correlationId: string, action?: 'import' | 'suppressions' | 'export/companies' | 'export/batches' | 'export/erasures' | 'candidates/osm'): Promise<ProxyResult> {
+    const path = action === 'candidates/osm' ? 'candidates/osm' : `companies${action ? `/${action}` : ''}`;
+    const url = new URL(`/api/v1/organizations/${organizationId}/${path}`, this.baseUrl);
     if (method === 'GET') for (const [key, value] of Object.entries(query)) if (value !== undefined) url.searchParams.set(key, value);
     try {
       const response = await fetch(url, {
