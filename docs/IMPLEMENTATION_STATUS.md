@@ -21,6 +21,7 @@ Atualizado em 2026-11-28.
 - ADR 0002 registra custo, segurança e limites da importação autorizada. CI e Compose incluem o novo serviço e banco. Teste HTTP de cadastro, organização, importação, filtro e repetição idempotente passou; fixtures removidas.
 - Access tokens novos vinculados ao ID da sessão persistida; identidade recusa tokens de sessões revogadas ou vencidas. Logout, rotação e detecção de reuso bloqueiam novos acessos após confirmação da revogação. ADR 0006 registra custo e limites.
 - Listagem paginada de sessões ativas da própria conta e revogação individual com escopo por usuário, expostas pelo gateway e pela interface. ADR 0007 registra privacidade, custo e limites.
+- Rotina em lotes para excluir sessões expiradas, com índice de vencimento e execução diária no Compose. ADR 0008 registra a decisão de preservar hashes revogados até o vencimento.
 
 ## Em desenvolvimento
 
@@ -76,6 +77,12 @@ Atualizado em 2026-11-28.
 - Concluído: `GET /api/v1/auth/sessions?page=1` lista até 20 sessões ativas por página da conta autenticada, com indicação da sessão atual. `POST /api/v1/auth/sessions/:sessionId/revoke` encerra somente sessão própria e retorna `revoked: false` para sessão alheia, ausente ou inativa. O gateway oferece rotas fixas e a interface permite encerrar sessões com confirmação; encerrar a atual remove o acesso da interface.
 - Segurança e privacidade: não há retorno de refresh token ou hash, nem coleta de IP ou dispositivo. A consulta e a atualização incluem o usuário derivado do access token. Sessões revogadas/expiradas não aparecem; limpeza histórica ainda precisa de política de retenção.
 - Verificações: lint, typecheck e build passaram; 18 testes passaram com PostgreSQL local, incluindo isolamento entre contas, revogação remota, revogação da sessão atual e idempotência. Não houve nova dependência, migration nem variável de ambiente. A tela ainda não foi validada visualmente e o Compose continua indisponível neste computador.
+
+## Incremento de retenção de sessões — 2026-11-28
+
+- Concluído: rotina separada remove sessões cujo refresh token expirou, em lotes de até 500, com índice de vencimento. Sessões revogadas permanecem até a expiração para manter a detecção de reuso. O Compose agenda a rotina a cada 24 horas; logs contêm apenas contagem. ADR 0008 documenta prazo, custo do índice e dependência operacional do agendamento.
+- Banco e verificação: migration `20261128000002_session_retention` aplicada em `identity_test` e `identity`; execução manual em `identity` concluiu com zero sessões vencidas. Lint, typecheck e build passaram; 19 testes passaram com PostgreSQL local, incluindo remoção de 501 sessões em mais de um lote e preservação de hash revogado ainda válido. Não houve dependência nem variável de ambiente nova.
+- Limites: o Compose completo não foi executado neste ambiente sem Docker. A base legal do prazo e a operação periódica fora do Compose exigem definição antes da produção. Contratos HTTP, auditoria de segurança e direitos individuais continuam pendentes.
 
 ## Próxima etapa
 

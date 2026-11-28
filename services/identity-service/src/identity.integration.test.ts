@@ -3,6 +3,7 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { OrganizationController } from './organization.controller';
 import { PrismaService } from './prisma.service';
+import { RetentionService } from './retention.service';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 const integration = testDatabaseUrl ? describe : describe.skip;
@@ -80,5 +81,33 @@ integration('Identity integration with PostgreSQL', () => {
     expect(await controller.revokeSession(`Bearer ${secondTokens.accessToken}`, olderSession.id)).toEqual({ revoked: false });
     expect(await controller.revokeSession(`Bearer ${secondTokens.accessToken}`, currentSession.id)).toEqual({ revoked: true });
     await expect(auth.verifyAccessToken(`Bearer ${secondTokens.accessToken}`)).rejects.toThrow('Token inválido');
+  });
+
+  it('remove sessões vencidas e preserva hashes revogados ainda válidos', async () => {
+    const suffix = crypto.randomUUID();
+    const user = await auth.register(`retention-${suffix}@example.test`, 'integration-password-123');
+    createdUserIds.push(user.id);
+    const activeTokens = await auth.login(user.email, 'integration-password-123');
+    const revokedTokens = await auth.login(user.email, 'integration-password-123');
+    await auth.logout(revokedTokens.refreshToken);
+    const expired = await prisma.session.create({ data: {
+      userId: user.id,
+      tokenHash: `expired-${suffix}`,
+      expiresAt: new Date(Date.now() - 60_000),
+      revokedAt: new Date(Date.now() - 120_000),
+    } });
+    await prisma.session.createMany({ data: Array.from({ length: 500 }, (_, index) => ({
+      userId: user.id,
+      tokenHash: `expired-${suffix}-${index}`,
+      expiresAt: new Date(Date.now() - 60_000),
+    })) });
+    const now = new Date();
+    expect(await new RetentionService(prisma).purge(now)).toBe(501);
+    expect(await prisma.session.findUnique({ where: { id: expired.id } })).toBeNull();
+    expect(await prisma.session.count({ where: { userId: user.id } })).toBe(2);
+    await expect(auth.verifyAccessToken(`Bearer ${activeTokens.accessToken}`)).resolves.toMatchObject({ userId: user.id });
+    await expect(auth.refresh(revokedTokens.refreshToken)).rejects.toThrow('Sessão inválida');
+    await expect(auth.verifyAccessToken(`Bearer ${activeTokens.accessToken}`)).resolves.toMatchObject({ userId: user.id });
+    expect(await new RetentionService(prisma).purge(now)).toBe(0);
   });
 });

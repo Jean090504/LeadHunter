@@ -32,3 +32,5 @@ corepack pnpm --filter @leadhunter/identity-service dev
 ```
 
 Na raiz: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm build` e `corepack pnpm test`. Para o teste de integração local, crie o banco `identity_test` com o mesmo proprietário de `identity` e execute `powershell -ExecutionPolicy Bypass -File scripts/test-integration.ps1`. O script aplica migrations no banco de teste e executa os testes. Sem `TEST_DATABASE_URL`, o teste de integração é pulado. Não há eventos publicados ou consumidos neste incremento.
+
+Execute `corepack pnpm --filter @leadhunter/identity-service retention:run` com `DATABASE_URL` configurada para remover sessões vencidas. O Compose executa a mesma rotina diariamente no serviço `identity-retention`. Sessões revogadas são preservadas até vencerem para manter a detecção de reuso de refresh token; o [ADR 0008](../../docs/adr/0008-retencao-sessoes.md) registra prazo e limites.
