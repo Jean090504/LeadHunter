@@ -1,0 +1,94 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: leadhunter
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no ambiente}
+      POSTGRES_DB: identity
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U leadhunter -d identity']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    profiles: [cache]
+    command: [redis-server, --appendonly, 'no']
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    profiles: [messaging]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-leadhunter}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Defina RABBITMQ_PASSWORD no ambiente ao ativar messaging}
+    ports:
+      - '127.0.0.1:15672:15672'
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+  identity:
+    build:
+      context: .
+      dockerfile: services/identity-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://leadhunter:${POSTGRES_PASSWORD}@postgres:5432/identity?schema=public
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no ambiente}
+      IDENTITY_PORT: 3001
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: [sh, -c, 'node_modules/.bin/prisma migrate deploy && node dist/main.js']
+  discovery-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: leadhunter
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no ambiente}
+      POSTGRES_DB: discovery
+    volumes:
+      - discovery_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U leadhunter -d discovery']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  discovery:
+    build:
+      context: .
+      dockerfile: services/discovery-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://leadhunter:${POSTGRES_PASSWORD}@discovery-db:5432/discovery?schema=public
+      IDENTITY_URL: http://identity:3001
+      DISCOVERY_PORT: 3002
+    depends_on:
+      discovery-db:
+        condition: service_healthy
+      identity:
+        condition: service_started
+    command: [sh, -c, 'node_modules/.bin/prisma migrate deploy && node dist/main.js']
+  gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+    environment:
+      IDENTITY_URL: http://identity:3001
+      DISCOVERY_URL: http://discovery:3002
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no ambiente}
+      WEB_ORIGIN: http://localhost:8080
+      GATEWAY_PORT: 3000
+    depends_on:
+      - identity
+      - discovery
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - '8080:80'
+    depends_on:
+      - gateway
+volumes:
+  postgres_data:
+  discovery_data:
+  rabbitmq_data:

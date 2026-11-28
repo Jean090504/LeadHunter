@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: leadhunter
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: identity_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U leadhunter -d identity_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm --filter @leadhunter/identity-service db:generate
+      - run: corepack pnpm --filter @leadhunter/discovery-service db:generate
+      - run: PGPASSWORD=ci-only-password psql -h localhost -U leadhunter -d identity_test -c 'CREATE DATABASE discovery_test'
+      - run: corepack pnpm --filter @leadhunter/identity-service exec prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/identity_test
+      - run: corepack pnpm --filter @leadhunter/discovery-service exec prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/discovery_test
+      - run: corepack pnpm typecheck
+      - run: corepack pnpm lint
+      - run: corepack pnpm build
+      - run: corepack pnpm test
+        env:
+          TEST_DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/identity_test
+          TEST_DISCOVERY_DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/discovery_test
+      - run: corepack pnpm --filter @leadhunter/identity-service exec prisma validate
+        env:
+          DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/identity_test
+      - run: corepack pnpm --filter @leadhunter/discovery-service exec prisma validate
+        env:
+          DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/discovery_test
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f services/identity-service/Dockerfile -t leadhunter-identity:ci .
+      - run: docker build -f services/discovery-service/Dockerfile -t leadhunter-discovery:ci .
+      - run: docker build -f services/api-gateway/Dockerfile -t leadhunter-gateway:ci .
+      - run: docker build -f apps/web/Dockerfile -t leadhunter-web:ci .

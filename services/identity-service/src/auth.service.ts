@@ -1,0 +1,96 @@
+import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { hash, verify } from 'argon2';
+import { SignJWT, jwtVerify } from 'jose';
+import { Prisma } from '@prisma/client';
+import { createHash, randomBytes } from 'node:crypto';
+import { PrismaService } from './prisma.service';
+
+export interface AccessIdentity { userId: string }
+export interface TokenPair { accessToken: string; refreshToken: string }
+
+const REFRESH_LIFETIME_DAYS = 30;
+
+function fingerprint(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+function newRefreshToken(): string {
+  return randomBytes(32).toString('base64url');
+}
+
+@Injectable()
+export class AuthService {
+  private readonly key: Uint8Array;
+
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {
+    const secret = process.env.JWT_SECRET;
+    if (!secret || secret.length < 32) throw new Error('JWT_SECRET deve ter ao menos 32 caracteres');
+    this.key = new TextEncoder().encode(secret);
+  }
+
+  async register(email: string, password: string): Promise<{ id: string; email: string }> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const existing = await this.prisma.user.findUnique({ where: { email: normalizedEmail }, select: { id: true } });
+    if (existing) throw new ConflictException('E-mail já cadastrado');
+    try {
+      return await this.prisma.user.create({ data: { email: normalizedEmail, passwordHash: await hash(password, { type: 2 }) }, select: { id: true, email: true } });
+    } catch (error) {
+      // O índice único resolve a corrida entre cadastros simultâneos do mesmo e-mail.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('E-mail já cadastrado');
+      throw error;
+    }
+  }
+
+  async login(email: string, password: string): Promise<TokenPair> {
+    const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+    if (!user || !(await verify(user.passwordHash, password))) throw new UnauthorizedException('Credenciais inválidas');
+    const refreshToken = newRefreshToken();
+    await this.prisma.session.create({ data: { userId: user.id, tokenHash: fingerprint(refreshToken), expiresAt: this.refreshExpiry() } });
+    return { accessToken: await this.signAccessToken(user.id), refreshToken };
+  }
+
+  /** Consome o token anterior uma única vez; a atualização condicional protege contra refresh simultâneo. */
+  async refresh(refreshToken: string): Promise<TokenPair> {
+    const tokenHash = fingerprint(refreshToken);
+    const replacement = newRefreshToken();
+    const now = new Date();
+    const userId = await this.prisma.$transaction(async (tx) => {
+      const session = await tx.session.findUnique({ where: { tokenHash }, select: { id: true, userId: true, familyId: true, expiresAt: true, revokedAt: true } });
+      if (!session || session.expiresAt <= now) throw new UnauthorizedException('Sessão inválida');
+      if (session.revokedAt) return { userId: session.userId, familyId: session.familyId, replay: true } as const;
+      const consumed = await tx.session.updateMany({ where: { id: session.id, revokedAt: null }, data: { revokedAt: now } });
+      if (consumed.count !== 1) return { userId: session.userId, familyId: session.familyId, replay: true } as const;
+      await tx.session.create({ data: { userId: session.userId, familyId: session.familyId, tokenHash: fingerprint(replacement), expiresAt: this.refreshExpiry() } });
+      return { userId: session.userId, replay: false } as const;
+    });
+    if (userId.replay) {
+      // Reuso de um token consumido indica possível vazamento; a família inteira perde acesso.
+      await this.prisma.session.updateMany({ where: { familyId: userId.familyId, revokedAt: null }, data: { revokedAt: now } });
+      throw new UnauthorizedException('Sessão inválida');
+    }
+    return { accessToken: await this.signAccessToken(userId.userId), refreshToken: replacement };
+  }
+
+  async logout(refreshToken: string): Promise<void> {
+    await this.prisma.session.updateMany({ where: { tokenHash: fingerprint(refreshToken), revokedAt: null }, data: { revokedAt: new Date() } });
+  }
+
+  private refreshExpiry(): Date {
+    return new Date(Date.now() + REFRESH_LIFETIME_DAYS * 24 * 60 * 60 * 1000);
+  }
+
+  private signAccessToken(userId: string): Promise<string> {
+    return new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setIssuer('leadhunter-identity').setAudience('leadhunter-api').setSubject(userId).setIssuedAt().setExpirationTime('15m').sign(this.key);
+  }
+
+  async verifyAccessToken(header: string | undefined): Promise<AccessIdentity> {
+    if (!header?.startsWith('Bearer ')) throw new UnauthorizedException('Autenticação necessária');
+    try {
+      const { payload } = await jwtVerify(header.slice(7), this.key, { algorithms: ['HS256'], issuer: 'leadhunter-identity', audience: 'leadhunter-api' });
+      if (!payload.sub) throw new Error('Token sem sujeito');
+      return { userId: payload.sub };
+    } catch {
+      throw new UnauthorizedException('Token inválido');
+    }
+  }
+}

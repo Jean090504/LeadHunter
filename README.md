@@ -1,0 +1,23 @@
+# LeadHunter AI
+
+Plataforma em desenvolvimento para descobrir empresas reais, registrar evidências de presença digital, qualificar oportunidades e organizar o trabalho comercial. O [prompt de produto](./prompt.md) define o escopo completo; a [situação de implementação](./docs/IMPLEMENTATION_STATUS.md) distingue o que existe do que está planejado.
+
+## Estado atual
+
+A fundação arquitetural foi iniciada. O [serviço de identidade](./services/identity-service/README.md), o [gateway](./services/api-gateway/README.md), o [serviço de descoberta](./services/discovery-service/README.md) e a [interface web](./apps/web/README.md) permitem cadastro, login, organizações e importação de empresas fornecidas pelo usuário. As migrations foram validadas com PostgreSQL local. Não há busca externa automática nem análise de presença digital. Nenhum dado de empresa deve ser apresentado como resultado real sem fonte autorizada, data de coleta e restrições de uso.
+
+## Arquitetura inicial
+
+Monorepo com `pnpm` e TypeScript estrito. A separação prevista é: frontend React; gateway NestJS/Fastify; serviços de identidade, descoberta, inteligência digital e CRM; PostgreSQL por domínio; RabbitMQ para trabalho demorado; Redis para dados transitórios. A automação começa como módulo isolado até justificar serviço próprio. As decisões estão em [ADR 0001](./docs/adr/0001-arquitetura-inicial.md).
+
+## Pré-requisitos e execução
+
+Para implementar e executar os próximos incrementos: Node.js LTS, Corepack/pnpm e Docker Compose. Consulte os READMEs de cada aplicação para execução local. Na raiz, `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm build` e `corepack pnpm test` verificam o código atual. Não configure chaves reais no repositório.
+
+Para desenvolvimento local no Windows, crie `.env` a partir de `.env.example`, configure PostgreSQL 17 e aplique as migrations nos bancos `identity` e `discovery`. Em quatro terminais, execute `powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 identity`, `powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 discovery`, `powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 gateway` e `powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 web`. A interface estará em `http://localhost:5173`. O script `powershell -ExecutionPolicy Bypass -File scripts/test-integration.ps1` usa bancos separados `identity_test` e `discovery_test`.
+
+Com Docker disponível, defina senhas próprias em `.env` e execute `docker compose up --build`. A interface ficará em `http://localhost:8080`; o PostgreSQL de identidade fica exposto somente em `127.0.0.1:5433` para não colidir com a instalação local. Redis e RabbitMQ estão configurados como perfis opcionais (`--profile cache` e `--profile messaging`) e ainda não são usados pelos fluxos implementados. O Compose completo não foi executado neste ambiente porque Docker e WSL não estão instalados.
+
+## Próximo incremento
+
+Endurecer sessões, adicionar retenção/exclusão e contratos OpenAPI. Para descoberta automática, selecionar fonte com licença, capacidade, atribuição e finalidade compatíveis.
