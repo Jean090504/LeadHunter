@@ -54,7 +54,7 @@
         "properties": {
           "id": { "type": "string", "format": "uuid" },
           "sessionId": { "type": "string", "format": "uuid" },
-          "kind": { "type": "string", "enum": ["LOGIN", "REFRESH", "LOGOUT", "SESSION_REVOKED", "REFRESH_REUSE_DETECTED", "PASSWORD_CHANGED"] },
+          "kind": { "type": "string", "enum": ["LOGIN", "REFRESH", "LOGOUT", "SESSION_REVOKED", "ALL_SESSIONS_REVOKED", "REFRESH_REUSE_DETECTED", "PASSWORD_CHANGED"] },
           "createdAt": { "type": "string", "format": "date-time" }
         }
       },
@@ -142,6 +142,16 @@
         "responses": {
           "201": { "description": "O valor false também cobre sessão alheia, ausente ou inativa.", "content": { "application/json": { "schema": { "type": "object", "required": ["revoked"], "properties": { "revoked": { "type": "boolean" } } } } } },
           "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/auth/sessions/revoke-all": {
+      "post": {
+        "tags": ["Autenticação"], "summary": "Encerrar todas as sessões próprias", "security": [{ "bearerAuth": [] }],
+        "description": "Inclui a sessão atual. O access token e todos os refresh tokens da conta perdem acesso após a resposta.",
+        "responses": {
+          "201": { "description": "Sessões encerradas.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Success" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }, "429": { "$ref": "#/components/responses/TooManyRequests" }
         }
       }
     },

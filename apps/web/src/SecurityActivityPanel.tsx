@@ -7,6 +7,7 @@ const labels: Record<SecurityActivity['kind'], string> = {
   REFRESH: 'Sessão renovada',
   LOGOUT: 'Saída da conta',
   SESSION_REVOKED: 'Sessão encerrada',
+  ALL_SESSIONS_REVOKED: 'Todas as sessões encerradas',
   REFRESH_REUSE_DETECTED: 'Reuso de token detectado',
   PASSWORD_CHANGED: 'Senha alterada',
 };

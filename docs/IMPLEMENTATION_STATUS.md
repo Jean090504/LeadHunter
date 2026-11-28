@@ -28,7 +28,8 @@ Atualizado em 2026-11-28.
 - Exportação paginada de empresas ativas, lotes ativos e eventos de exclusão para proprietários da organização, com rota fixa no gateway. ADR 0011 documenta limites.
 - Download JSON por seção na interface para os próprios dados de identidade e, para proprietários, dados de descoberta. O navegador recusa arquivos acima de 10 MB ou 10 mil registros sem entregar resultado parcial.
 - Troca autenticada de senha com revogação de todas as sessões e auditoria mínima; login e refresh são serializados com a troca por conta no PostgreSQL.
-- Contrato OpenAPI 3.1 das nove rotas de autenticação do gateway, com verificação automática de caminhos e referências no lint.
+- Contrato OpenAPI 3.1 das dez rotas de autenticação do gateway, com verificação automática de caminhos e referências no lint.
+- Revogação total das sessões próprias, inclusive a atual, pela identidade, gateway e interface, com evento mínimo de auditoria.
 
 ## Em desenvolvimento
 
@@ -142,3 +143,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: o contrato OpenAPI 3.1 cobre as nove rotas de autenticação expostas pelo gateway, com entrada, autenticação, respostas principais, paginação e limites de exportação. O lint compara métodos e caminhos com os decorators do gateway e verifica referências internas. Não houve alteração de API, dependência, migration ou variável de ambiente.
 - Verificações: lint e conferência das nove rotas passaram; typecheck, build e 25 testes passaram com PostgreSQL local. Uma tentativa avulsa de conferir o JSON via `node -e` falhou por aspas interpretadas pelo PowerShell; a checagem foi colocada em script versionado e passou.
 - Limites: os itens da exportação têm formato distinto por seção e ainda estão descritos de forma genérica. Contratos de organizações e descoberta continuam pendentes. Docker/Compose completo não foi executado neste ambiente.
+
+## Incremento de revogação total de sessões — 2026-11-28
+
+- Concluído: `POST /api/v1/auth/sessions/revoke-all` exige sessão ativa e revoga todas as sessões da própria conta, inclusive a atual. Login e refresh são serializados pelo bloqueio da linha do usuário. A operação grava apenas um evento `ALL_SESSIONS_REVOKED`; gateway, interface e OpenAPI foram atualizados. ADR 0013 registra efeitos e limites.
+- Verificações: migration `20261128000006_all_sessions_revoked_event` aplicada em `identity_test` e `identity`; lint, typecheck, build e 26 testes passaram com PostgreSQL local. O teste HTTP confirmou invalidação dos access tokens e refresh tokens, auditoria única e preservação de outra conta. Não houve dependência nem variável de ambiente nova.
+- Limites: quem conhece a senha pode iniciar nova sessão após a revogação; diante de suspeita de comprometimento da senha, use também a troca de senha. O Compose completo permanece sem teste neste ambiente.
