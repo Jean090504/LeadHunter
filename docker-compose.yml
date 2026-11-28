@@ -40,6 +40,17 @@ services:
       postgres:
         condition: service_healthy
     command: [sh, -c, 'node_modules/.bin/prisma migrate deploy && node dist/main.js']
+  identity-retention:
+    build:
+      context: .
+      dockerfile: services/identity-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://leadhunter:${POSTGRES_PASSWORD}@postgres:5432/identity?schema=public
+    depends_on:
+      identity:
+        condition: service_started
+    restart: on-failure
+    command: [sh, -c, 'set -e; while true; do node dist/retention.main.js; sleep 86400; done']
   discovery-db:
     image: postgres:17-alpine
     environment:

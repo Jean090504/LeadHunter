@@ -29,6 +29,7 @@ model Session {
 
   @@index([userId])
   @@index([familyId])
+  @@index([expiresAt])
 }
 
 model Organization {
