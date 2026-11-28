@@ -169,3 +169,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 
 - Concluído: override do pnpm fixa `effect` em 3.22.1, corrigindo GHSA-7589-6fvf-x4pw na árvore de dependências transitivas. ADR 0015 documenta o alcance do override e o cuidado de reavaliá-lo em atualizações de Prisma.
 - Verificações: `pnpm why effect -r` mostrou somente 3.22.1; `pnpm audit --prod --audit-level high` retornou sem vulnerabilidades conhecidas. Lint, typecheck, build e 29 testes passaram com PostgreSQL local; o script aplicou `prisma migrate deploy` aos bancos de teste sem migrations pendentes. Não houve alteração de API, migration ou variável de ambiente. O Compose completo ainda não foi executado sem Docker.
+
+## Incremento de correção dos testes HTTP no CI — 2026-11-28
+
+- Causa: na execução `46166572544` do GitHub Actions, três testes HTTP de identidade retornaram 500 ao cadastrar usuários. O CI fornecia `TEST_DATABASE_URL`, mas o `AppModule` criava outro PrismaClient que consultava `DATABASE_URL`, ausente no passo de testes. O script local já definia as duas variáveis e ocultava a falha.
+- Correção: o setup da suíte de integração define `DATABASE_URL` para `identity_test` antes de criar o módulo HTTP e restaura o valor anterior ao terminar. Isso mantém os clientes Prisma diretos e os criados pelo Nest no mesmo banco de teste; não muda a configuração de produção.
+- Verificações locais: a suíte de identidade passou com `DATABASE_URL` removida do ambiente (15 testes). Lint, typecheck e build passaram; a suíte completa passou com 29 testes usando apenas `TEST_DATABASE_URL` e `TEST_DISCOVERY_DATABASE_URL`, como no CI. Não houve dependência, migration, contrato HTTP ou variável de produção nova.
