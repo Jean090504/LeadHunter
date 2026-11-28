@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "scripts": {
-    "lint": "eslint services apps && node scripts/check-auth-openapi.mjs",
+    "lint": "eslint services apps && node scripts/check-openapi.mjs",
     "build": "corepack pnpm --recursive build",
     "typecheck": "corepack pnpm --recursive typecheck",
     "test": "corepack pnpm --recursive test"

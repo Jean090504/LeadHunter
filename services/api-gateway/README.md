@@ -2,7 +2,7 @@
 
 Entrada HTTP do frontend. Encaminha rotas fixas de autenticação, sessões, atividade de segurança, exportação de identidade e organizações à identidade, e importação/listagem/exclusão/exportação de empresas ao serviço de descoberta. Valida JWT preliminarmente nas rotas protegidas; a identidade confirma a sessão ativa. Impõe limite inicial de 60 requisições por minuto por IP e restringe CORS à origem configurada.
 
-O [contrato OpenAPI de autenticação](../../docs/api/auth.openapi.json) cobre cadastro, login, rotação, logout, troca de senha, sessões, atividade e exportação. Ainda faltam os contratos das rotas de organizações e descoberta.
+Os contratos OpenAPI de [autenticação](../../docs/api/auth.openapi.json) e [organizações e descoberta](../../docs/api/organizations.openapi.json) cobrem as rotas públicas atuais. O lint compara seus caminhos e métodos com os decorators do gateway.
 
 ## Configuração
 
@@ -16,4 +16,4 @@ Execute `powershell -ExecutionPolicy Bypass -File scripts/dev.ps1 gateway` na ra
 
 ## Limites conhecidos
 
-O limite por IP usa memória local e precisa de armazenamento distribuído antes de escalar para várias instâncias. JWT compartilhado por segredo simétrico é provisório; chaves assimétricas permitirão verificar tokens sem distribuir a chave de assinatura. Ainda faltam contratos OpenAPI para as demais rotas, Problem Details, autorização por permissão e métricas.
+O limite por IP usa memória local e precisa de armazenamento distribuído antes de escalar para várias instâncias. JWT compartilhado por segredo simétrico é provisório; chaves assimétricas permitirão verificar tokens sem distribuir a chave de assinatura. Ainda faltam Problem Details, autorização por permissão e métricas.
