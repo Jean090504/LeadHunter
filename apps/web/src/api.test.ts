@@ -27,7 +27,7 @@ describe('importação de empresas', () => {
   it('não envia a importação sem confirmação de direitos', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    await expect(api.importCompanies('token', 'organization-id', 'Fonte fixture', false, 30, [company])).rejects.toThrow('Confirme os direitos');
+    await expect(api.importCompanies('token', 'organization-id', 'Fonte fixture', false, 30, crypto.randomUUID(), [company])).rejects.toThrow('Confirme os direitos');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -36,10 +36,11 @@ describe('importação de empresas', () => {
     vi.stubGlobal('fetch', fetchMock);
     const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
     session.set({ accessToken, refreshToken: 'refresh-fixture' });
-    await api.importCompanies('token', 'organization-id', 'Fonte fixture', true, 30, [company]);
+    const idempotencyKey = crypto.randomUUID();
+    await api.importCompanies('token', 'organization-id', 'Fonte fixture', true, 30, idempotencyKey, [company]);
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)).toMatchObject({
-      sourceName: 'Fonte fixture', rightsConfirmed: true, retentionDays: 30, companies: [company],
+      sourceName: 'Fonte fixture', rightsConfirmed: true, retentionDays: 30, idempotencyKey, companies: [company],
     });
   });
 });

@@ -212,3 +212,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: listagem de empresas importadas aceita `state` como UF exata, normaliza letras minúsculas e combina o filtro com cidade e segmento. Gateway, contrato OpenAPI e interface web encaminham a UF; a interface retorna à primeira página ao trocar de filtro.
 - Verificações: lint, typecheck, build e 43 testes passaram com PostgreSQL local. O teste de integração cobre UF correta, UF sem resultados e entrada inválida; a camada web verifica o envio conjunto dos parâmetros. O build exibiu somente os avisos existentes do Rollup sobre comentários em Zod. Não houve dependência, migration ou variável de ambiente nova.
 - Limites: a lista ainda inclui apenas empresas fornecidas pelo usuário; não há busca automática nem validação da presença digital. Compose completo e fluxo visual não foram executados neste computador sem Docker/WSL.
+
+## Incremento de repetição segura da importação web — 2026-11-28
+
+- Concluído: a interface guarda em memória a chave de idempotência do lote enviado. Uma nova tentativa do mesmo lote reutiliza a chave; alteração de organização, fonte, prazo ou empresa gera outra. Após resposta bem-sucedida, a chave é descartada. Resposta de replay informa que a importação já havia terminado.
+- Verificações: lint, typecheck, build e 44 testes passaram com PostgreSQL local, incluindo reutilização e troca de chave e envio explícito pelo cliente HTTP. O build exibiu somente os avisos existentes do Rollup sobre comentários em Zod. Não houve dependência, migration, contrato HTTP ou variável de ambiente nova.
+- Limites: a chave existe apenas durante a vida da página; recarregar a página após falha de rede não preserva a tentativa. O fluxo visual e o Compose completo seguem sem validação neste computador.

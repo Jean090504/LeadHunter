@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, Company, CompanyInput } from './api';
 import { ExportPanel } from './ExportPanel';
+import { ImportAttempt } from './import-attempt';
 
 const states = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 
@@ -17,6 +18,7 @@ export function DiscoveryPanel({ accessToken, organizationId, canErase }: { acce
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [eraseConfirmation, setEraseConfirmation] = useState('');
+  const importAttempt = useRef(new ImportAttempt());
   const queryClient = useQueryClient();
   const companies = useQuery({ queryKey: ['companies', organizationId, cityFilter, stateFilter, segmentFilter, page], queryFn: () => api.companies(accessToken, organizationId, { city: cityFilter, state: stateFilter, segment: segmentFilter, page }) });
 
@@ -26,8 +28,11 @@ export function DiscoveryPanel({ accessToken, organizationId, canErase }: { acce
     setBusy(true); setMessage('');
     try {
       const normalized: CompanyInput = { ...company, name: company.name.trim(), city: company.city.trim(), state: company.state.trim().toUpperCase(), segment: company.segment.trim(), cnpj: company.cnpj?.replace(/\D/g, '') || undefined, externalId: company.externalId?.trim() || undefined, website: company.website?.trim() || undefined };
-      const result = await api.importCompanies(accessToken, organizationId, sourceName.trim(), rightsConfirmed, retentionDays, [normalized]);
-      setMessage(result.insertedCount ? 'Empresa importada com origem registrada.' : 'Identificador já cadastrado ou suprimido.');
+      const normalizedSource = sourceName.trim();
+      const idempotencyKey = importAttempt.current.keyFor(JSON.stringify({ organizationId, sourceName: normalizedSource, retentionDays, company: normalized }));
+      const result = await api.importCompanies(accessToken, organizationId, normalizedSource, rightsConfirmed, retentionDays, idempotencyKey, [normalized]);
+      importAttempt.current.clear();
+      setMessage(result.replayed ? 'Esta importação já havia sido concluída.' : result.insertedCount ? 'Empresa importada com origem registrada.' : 'Identificador já cadastrado ou suprimido.');
       setCompany({ name: '', city: '', state: '', segment: '', externalId: '' });
       setRightsConfirmed(false);
       await queryClient.invalidateQueries({ queryKey: ['companies', organizationId] });
