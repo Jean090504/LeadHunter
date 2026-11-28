@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { api, ApiError, Tokens } from './api';
 import { DiscoveryPanel } from './DiscoveryPanel';
 import { SessionsPanel } from './SessionsPanel';
+import { SecurityActivityPanel } from './SecurityActivityPanel';
 
 const credentialsSchema = z.object({ email: z.email('Informe um e-mail válido.'), password: z.string().min(12, 'A senha deve ter pelo menos 12 caracteres.') });
 type Credentials = z.infer<typeof credentialsSchema>;
@@ -102,6 +103,7 @@ function Dashboard({ accessToken, onSignOut }: { accessToken: string; onSignOut:
       <label htmlFor="selected-organization">Organização para descoberta</label><select id="selected-organization" value={selectedId} onChange={(event) => setSelectedId(event.target.value)}><option value="">Selecione...</option>{organizations.data?.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}</select>
       {selectedId && <DiscoveryPanel key={selectedId} accessToken={accessToken} organizationId={selectedId} canErase={organizations.data?.find((organization) => organization.id === selectedId)?.role === 'OWNER'} />}
       <SessionsPanel accessToken={accessToken} onSignOut={onSignOut} />
+      <SecurityActivityPanel accessToken={accessToken} />
     </main>
   </div>;
 }

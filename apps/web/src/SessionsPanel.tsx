@@ -17,6 +17,7 @@ export function SessionsPanel({ accessToken, onSignOut }: { accessToken: string;
       if (session.current && result.revoked) { await onSignOut(); return; }
       setMessage(result.revoked ? 'Sessão encerrada.' : 'A sessão já estava encerrada.');
       await queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      await queryClient.invalidateQueries({ queryKey: ['security-activity'] });
     } catch (error) { setMessage(error instanceof ApiError ? error.message : 'Falha ao encerrar a sessão.'); }
     finally { setPendingId(null); }
   }

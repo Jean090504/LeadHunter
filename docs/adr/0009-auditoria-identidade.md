@@ -8,7 +8,7 @@ A identidade revogava sessões e detectava reuso de refresh token sem manter uma
 
 Os eventos de operações bem-sucedidas são criados na mesma transação da mudança de sessão. A detecção de reuso cria um evento somente se revogar ao menos uma sessão ainda ativa da família. Isso evita crescimento ilimitado da auditoria com a repetição de um token já consumido. O evento de reuso indica comprometimento possível, sem atribuir a tentativa ao titular da conta.
 
-A rotina de retenção remove eventos após 90 dias, em lotes de 500, com índice por data. A exclusão de um usuário remove seus eventos por cascata. Logs operacionais contêm somente contagens agregadas. Não existe ainda rota para consultar ou exportar a trilha; isso será tratado com os direitos individuais.
+A rotina de retenção remove eventos após 90 dias, em lotes de 500, com índice por data. A exclusão de um usuário remove seus eventos por cascata. Logs operacionais contêm somente contagens agregadas. O titular pode consultar sua própria trilha pela rota autenticada de atividade, limitada a 20 eventos por página; exportação ainda não está disponível.
 
 ## Custos e limites
 

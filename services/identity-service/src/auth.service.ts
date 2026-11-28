@@ -8,6 +8,7 @@ import { PrismaService } from './prisma.service';
 export interface AccessIdentity { userId: string; sessionId: string }
 export interface TokenPair { accessToken: string; refreshToken: string }
 export interface ActiveSession { id: string; createdAt: Date; expiresAt: Date; current: boolean }
+export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN' | 'REFRESH' | 'LOGOUT' | 'SESSION_REVOKED' | 'REFRESH_REUSE_DETECTED'; createdAt: Date }
 
 const REFRESH_LIFETIME_DAYS = 30;
 
@@ -97,6 +98,15 @@ export class AuthService {
       this.prisma.session.count({ where }),
     ]);
     return { items: sessions.map((session) => ({ ...session, current: session.id === currentSessionId })), page, total };
+  }
+
+  async listSecurityActivity(userId: string, page: number): Promise<{ items: SecurityActivity[]; page: number; total: number }> {
+    const where: Prisma.SecurityEventWhereInput = { userId };
+    const [items, total] = await Promise.all([
+      this.prisma.securityEvent.findMany({ where, select: { id: true, sessionId: true, kind: true, createdAt: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * 20, take: 20 }),
+      this.prisma.securityEvent.count({ where }),
+    ]);
+    return { items, page, total };
   }
 
   async revokeSession(userId: string, sessionId: string): Promise<{ revoked: boolean }> {

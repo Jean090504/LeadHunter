@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
-import { ActiveSession, AuthService, TokenPair } from './auth.service';
+import { ActiveSession, AuthService, SecurityActivity, TokenPair } from './auth.service';
 
 const credentials = z.object({ email: z.email(), password: z.string().min(12).max(128) });
 const refreshRequest = z.object({ refreshToken: z.string().min(32).max(256) });
@@ -52,5 +52,13 @@ export class AuthController {
     const { userId } = await this.auth.verifyAccessToken(authorization);
     if (!z.uuid().safeParse(sessionId).success) throw new BadRequestException('Sessão inválida');
     return this.auth.revokeSession(userId, sessionId);
+  }
+
+  @Get('security-events')
+  async listSecurityActivity(@Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: SecurityActivity[]; page: number; total: number }> {
+    const { userId } = await this.auth.verifyAccessToken(authorization);
+    const parsed = sessionListQuery.safeParse(query);
+    if (!parsed.success) throw new BadRequestException('Página inválida');
+    return this.auth.listSecurityActivity(userId, parsed.data.page);
   }
 }

@@ -74,6 +74,10 @@ input:focus { border-color: #6978f5; box-shadow: 0 0 0 3px #6978f520; }
 .erase-box h3 { font-size: 15px; }
 .erase-button { border: 1px solid #b73345; border-radius: 8px; padding: 10px 16px; color: #a72e42; background: white; }
 .sessions-panel { min-height: 0; margin-top: 26px; }
+.security-activity-panel { min-height: 0; margin-top: 26px; }
+.activity-row { display: grid; gap: 4px; border-top: 1px solid #edf0f6; padding: 14px 0; }
+.activity-row strong { font-size: 14px; }
+.activity-row small { color: #7b8597; font-size: 12px; }
 .session-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid #edf0f6; padding: 14px 0; }
 .session-row div { display: grid; gap: 4px; }
 .session-row strong { font-size: 14px; }
