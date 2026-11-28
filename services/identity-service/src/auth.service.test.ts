@@ -39,6 +39,13 @@ describe('AuthService', () => {
     expect(prisma.session.create).toHaveBeenCalledOnce();
   });
 
+  it('recusa e-mail inexistente com a mesma resposta de senha incorreta sem criar sessão', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    await expect(auth.login('unknown@example.com', 'login-placeholder-not-a-real-account')).rejects.toThrow('Credenciais inválidas');
+    expect(prisma.session.create).not.toHaveBeenCalled();
+    expect(prisma.securityEvent.create).not.toHaveBeenCalled();
+  });
+
   it('recusa refresh já consumido sem criar outra sessão', async () => {
     const transactionSession = { findUnique: vi.fn().mockResolvedValue({ id: 'session-1', userId: 'user-1', familyId: 'family-1', revokedAt: null, expiresAt: new Date(Date.now() + 60_000) }), updateMany: vi.fn().mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 }), create: vi.fn() };
     prisma.$transaction.mockImplementation((callback: (tx: { session: typeof transactionSession; securityEvent: typeof prisma.securityEvent; $queryRaw: typeof prisma.$queryRaw }) => Promise<unknown>) => callback({ session: transactionSession, securityEvent: prisma.securityEvent, $queryRaw: prisma.$queryRaw }));
