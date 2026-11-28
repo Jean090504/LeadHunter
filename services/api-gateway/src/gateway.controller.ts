@@ -55,6 +55,17 @@ export class GatewayController {
     return this.send('GET', path, undefined, authorization, request, reply);
   }
 
+  @Get('auth/data-export/:section')
+  async exportIdentityData(@Param('section') section: string, @Query('after') after: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    const validSection = ['profile', 'memberships', 'sessions', 'security-events'].includes(section);
+    const validCursor = after === undefined || (typeof after === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(after));
+    if (!validSection || !validCursor || (section === 'profile' && after !== undefined)) throw new BadRequestException('Consulta de exportação inválida');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    const path = `/api/v1/auth/data-export/${section}${after === undefined ? '' : `?${new URLSearchParams({ after })}`}`;
+    return this.send('GET', path, undefined, authorization, request, reply);
+  }
+
   @Get('organizations')
   async listOrganizations(@Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     await this.identity.authorize(authorization);

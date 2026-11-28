@@ -13,6 +13,7 @@ Serviço de identidade do LeadHunter AI. Nesta etapa possui cadastro, login com 
 | GET | `/api/v1/auth/sessions?page=1` | Lista sessões ativas da própria conta, 20 por página |
 | POST | `/api/v1/auth/sessions/:sessionId/revoke` | Revoga uma sessão própria |
 | GET | `/api/v1/auth/security-events?page=1` | Lista eventos mínimos de segurança da própria conta, 20 por página |
+| GET | `/api/v1/auth/data-export/:section?after=<uuid>` | Exporta perfil, vínculos, sessões ou eventos próprios em páginas de até 100 registros |
 | POST | `/api/v1/organizations` | Cria organização com o usuário como `OWNER` |
 | GET | `/api/v1/organizations` | Lista somente organizações do usuário |
 
@@ -39,3 +40,5 @@ Execute `corepack pnpm --filter @leadhunter/identity-service retention:run` com 
 Eventos de login, rotação, logout, revogação e reuso efetivo de refresh token são registrados no banco com usuário, ID opaco de sessão e horário. A rotina de retenção também remove eventos com mais de 90 dias. O [ADR 0009](../../docs/adr/0009-auditoria-identidade.md) descreve os dados coletados e os limites desta auditoria inicial.
 
 A consulta de atividade exige Bearer token e recebe `page` como inteiro decimal de 1 a 10000, sem zeros à esquerda. A resposta contém `{ items: [{ id, sessionId, kind, createdAt }], page, total }`. O usuário autenticado é aplicado na consulta; a resposta não inclui identificadores de outras contas, tokens nem hashes.
+
+Na exportação, `section` é `profile`, `memberships`, `sessions` ou `security-events`. A resposta contém `{ items, nextCursor }`; envie `after=<nextCursor>` até receber `null`. `profile` não aceita cursor. A rota exige Bearer token, retorna `Cache-Control: no-store` e omite senha, tokens e hashes. É uma exportação do domínio de identidade; veja o [ADR 0010](../../docs/adr/0010-exportacao-identidade.md) para escopo e limitações.

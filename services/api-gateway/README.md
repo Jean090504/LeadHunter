@@ -1,6 +1,6 @@
 # API Gateway
 
-Entrada HTTP do frontend. Encaminha rotas fixas de autenticação, sessões, atividade de segurança e organizações à identidade, e importação/listagem/exclusão de empresas ao serviço de descoberta. Valida JWT preliminarmente nas rotas protegidas; a identidade confirma a sessão ativa. Impõe limite inicial de 60 requisições por minuto por IP e restringe CORS à origem configurada.
+Entrada HTTP do frontend. Encaminha rotas fixas de autenticação, sessões, atividade de segurança, exportação de identidade e organizações à identidade, e importação/listagem/exclusão de empresas ao serviço de descoberta. Valida JWT preliminarmente nas rotas protegidas; a identidade confirma a sessão ativa. Impõe limite inicial de 60 requisições por minuto por IP e restringe CORS à origem configurada.
 
 ## Configuração
 
