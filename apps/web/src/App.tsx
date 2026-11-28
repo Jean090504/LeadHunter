@@ -10,6 +10,7 @@ import { DiscoveryPanel } from './DiscoveryPanel';
 import { SessionsPanel } from './SessionsPanel';
 import { SecurityActivityPanel } from './SecurityActivityPanel';
 import { ExportPanel } from './ExportPanel';
+import { PasswordPanel } from './PasswordPanel';
 
 const credentialsSchema = z.object({ email: z.email('Informe um e-mail válido.'), password: z.string().min(12, 'A senha deve ter pelo menos 12 caracteres.') });
 type Credentials = z.infer<typeof credentialsSchema>;
@@ -106,6 +107,7 @@ function Dashboard({ accessToken, onSignOut }: { accessToken: string; onSignOut:
       <SessionsPanel accessToken={accessToken} onSignOut={onSignOut} />
       <SecurityActivityPanel accessToken={accessToken} />
       <ExportPanel accessToken={accessToken} />
+      <PasswordPanel accessToken={accessToken} onSignOut={onSignOut} />
     </main>
   </div>;
 }

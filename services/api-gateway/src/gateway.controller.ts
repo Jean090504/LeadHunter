@@ -32,6 +32,12 @@ export class GatewayController {
     return this.send('POST', '/api/v1/auth/logout', body, undefined, request, reply);
   }
 
+  @Post('auth/change-password')
+  async changePassword(@Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    await this.identity.authorize(authorization);
+    return this.send('POST', '/api/v1/auth/change-password', body, authorization, request, reply);
+  }
+
   @Get('auth/sessions')
   async listSessions(@Query('page') page: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     if (page !== undefined && (typeof page !== 'string' || !/^[1-9]\d{0,4}$/.test(page) || Number(page) > 10000)) throw new BadRequestException('Página inválida');

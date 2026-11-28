@@ -1,0 +1,1 @@
+ALTER TYPE "SecurityEventKind" ADD VALUE 'PASSWORD_CHANGED';

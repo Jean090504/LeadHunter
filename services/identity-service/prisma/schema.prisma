@@ -53,6 +53,7 @@ enum SecurityEventKind {
   LOGOUT
   SESSION_REVOKED
   REFRESH_REUSE_DETECTED
+  PASSWORD_CHANGED
 }
 
 model Organization {

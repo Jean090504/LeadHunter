@@ -4,6 +4,7 @@ import { ActiveSession, AuthService, SecurityActivity, TokenPair } from './auth.
 
 const credentials = z.object({ email: z.email(), password: z.string().min(12).max(128) });
 const refreshRequest = z.object({ refreshToken: z.string().min(32).max(256) });
+const changePasswordRequest = z.object({ currentPassword: z.string().min(12).max(128), newPassword: z.string().min(12).max(128) });
 const sessionListQuery = z.object({ page: z.string().regex(/^[1-9]\d{0,4}$/).transform(Number).refine((page) => page <= 10000).default(1) });
 
 @Controller('auth')
@@ -36,6 +37,15 @@ export class AuthController {
     const parsed = refreshRequest.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Refresh token inválido');
     await this.auth.logout(parsed.data.refreshToken);
+    return { success: true };
+  }
+
+  @Post('change-password')
+  async changePassword(@Headers('authorization') authorization: string | undefined, @Body() body: unknown): Promise<{ success: true }> {
+    const { userId, sessionId } = await this.auth.verifyAccessToken(authorization);
+    const parsed = changePasswordRequest.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Senha inválida');
+    await this.auth.changePassword(userId, sessionId, parsed.data.currentPassword, parsed.data.newPassword);
     return { success: true };
   }
 

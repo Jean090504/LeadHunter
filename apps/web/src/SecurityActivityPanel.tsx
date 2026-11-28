@@ -8,6 +8,7 @@ const labels: Record<SecurityActivity['kind'], string> = {
   LOGOUT: 'Saída da conta',
   SESSION_REVOKED: 'Sessão encerrada',
   REFRESH_REUSE_DETECTED: 'Reuso de token detectado',
+  PASSWORD_CHANGED: 'Senha alterada',
 };
 
 export function SecurityActivityPanel({ accessToken }: { accessToken: string }): React.JSX.Element {

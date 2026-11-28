@@ -10,6 +10,7 @@ Serviço de identidade do LeadHunter AI. Nesta etapa possui cadastro, login com 
 | POST | `/api/v1/auth/login` | Retorna token de acesso |
 | POST | `/api/v1/auth/refresh` | Consome refresh token e retorna novo par de tokens |
 | POST | `/api/v1/auth/logout` | Revoga o refresh token recebido |
+| POST | `/api/v1/auth/change-password` | Exige Bearer token e `{ currentPassword, newPassword }`; revoga todas as sessões |
 | GET | `/api/v1/auth/sessions?page=1` | Lista sessões ativas da própria conta, 20 por página |
 | POST | `/api/v1/auth/sessions/:sessionId/revoke` | Revoga uma sessão própria |
 | GET | `/api/v1/auth/security-events?page=1` | Lista eventos mínimos de segurança da própria conta, 20 por página |
@@ -37,7 +38,7 @@ Na raiz: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm build` 
 
 Execute `corepack pnpm --filter @leadhunter/identity-service retention:run` com `DATABASE_URL` configurada para remover sessões vencidas. O Compose executa a mesma rotina diariamente no serviço `identity-retention`. Sessões revogadas são preservadas até vencerem para manter a detecção de reuso de refresh token; o [ADR 0008](../../docs/adr/0008-retencao-sessoes.md) registra prazo e limites.
 
-Eventos de login, rotação, logout, revogação e reuso efetivo de refresh token são registrados no banco com usuário, ID opaco de sessão e horário. A rotina de retenção também remove eventos com mais de 90 dias. O [ADR 0009](../../docs/adr/0009-auditoria-identidade.md) descreve os dados coletados e os limites desta auditoria inicial.
+Eventos de login, rotação, logout, revogação, troca de senha e reuso efetivo de refresh token são registrados no banco com usuário, ID opaco de sessão e horário. A rotina de retenção também remove eventos com mais de 90 dias. O [ADR 0009](../../docs/adr/0009-auditoria-identidade.md) descreve os dados coletados e os limites desta auditoria inicial. A troca de senha e a serialização com login/refresh estão no [ADR 0012](../../docs/adr/0012-troca-senha.md).
 
 A consulta de atividade exige Bearer token e recebe `page` como inteiro decimal de 1 a 10000, sem zeros à esquerda. A resposta contém `{ items: [{ id, sessionId, kind, createdAt }], page, total }`. O usuário autenticado é aplicado na consulta; a resposta não inclui identificadores de outras contas, tokens nem hashes.
 
