@@ -52,10 +52,11 @@ describe('filtro de empresas', () => {
     const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
     session.set({ accessToken, refreshToken: 'refresh-fixture' });
 
-    await api.companies(accessToken, 'organization-id', { city: 'Recife', state: 'PE', segment: 'Serviços', page: 1 });
+    await api.companies(accessToken, 'organization-id', { name: 'Empresa', city: 'Recife', state: 'PE', segment: 'Serviços', page: 1 });
 
     const requestUrl = new URL(fetchMock.mock.calls[0]?.[0] as string, 'http://localhost');
     expect(requestUrl.searchParams.get('state')).toBe('PE');
+    expect(requestUrl.searchParams.get('name')).toBe('Empresa');
     expect(requestUrl.searchParams.get('city')).toBe('Recife');
     expect(requestUrl.searchParams.get('segment')).toBe('Serviços');
   });

@@ -43,6 +43,9 @@ describe.skipIf(!databaseUrl)('importação com PostgreSQL real', () => {
     expect(listed.items[0]?.sourceUrl).toBe(batch.sourceUrl);
     expect(listed.items[0]?.expiresAt).toBeInstanceOf(Date);
     expect((await controller.list(firstOrganization, `Bearer ${firstOrganization}`, { city: 'rec', state: 'pe', segment: 'serv' })).total).toBe(1);
+    expect((await controller.list(firstOrganization, `Bearer ${firstOrganization}`, { name: 'EMPRESA', state: 'pe', city: 'rec', segment: 'serv' })).total).toBe(1);
+    expect((await controller.list(firstOrganization, `Bearer ${firstOrganization}`, { name: 'inexistente' })).total).toBe(0);
+    await expect(controller.list(firstOrganization, `Bearer ${firstOrganization}`, { name: 'a'.repeat(161) })).rejects.toThrow('Filtros inválidos');
     expect((await controller.list(firstOrganization, `Bearer ${firstOrganization}`, { state: 'SP' })).total).toBe(0);
     await expect(controller.list(firstOrganization, `Bearer ${firstOrganization}`, { state: 'P' })).rejects.toThrow('Filtros inválidos');
     const audit = await prisma.importBatch.findUniqueOrThrow({ where: { organizationId_idempotencyKey: { organizationId: firstOrganization, idempotencyKey: batch.idempotencyKey } } });

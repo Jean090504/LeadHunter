@@ -24,7 +24,7 @@ const importSchema = z.object({
   idempotencyKey: z.uuid(),
   companies: z.array(companySchema).min(1).max(100),
 });
-const listSchema = z.object({ city: z.string().trim().max(100).optional(), state: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).optional(), segment: z.string().trim().max(100).optional(), page: z.coerce.number().int().min(1).max(10000).default(1) });
+const listSchema = z.object({ name: z.string().trim().max(160).optional(), city: z.string().trim().max(100).optional(), state: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).optional(), segment: z.string().trim().max(100).optional(), page: z.coerce.number().int().min(1).max(10000).default(1) });
 const suppressionSchema = z.object({
   cnpj: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{12}[0-9]{2}$/).optional(),
   sourceName: z.string().trim().min(2).max(120).optional(),
@@ -116,8 +116,8 @@ export class CompanyController {
     await this.access.requireMembership(organizationId, authorization);
     const parsed = listSchema.safeParse(query);
     if (!parsed.success) throw new BadRequestException('Filtros inválidos');
-    const { city, state, segment, page } = parsed.data;
-    const where: Prisma.CompanyWhereInput = { organizationId, expiresAt: { gt: new Date() }, ...(city ? { city: { contains: city, mode: 'insensitive' } } : {}), ...(state ? { state } : {}), ...(segment ? { segment: { contains: segment, mode: 'insensitive' } } : {}) };
+    const { name, city, state, segment, page } = parsed.data;
+    const where: Prisma.CompanyWhereInput = { organizationId, expiresAt: { gt: new Date() }, ...(name ? { name: { contains: name, mode: 'insensitive' } } : {}), ...(city ? { city: { contains: city, mode: 'insensitive' } } : {}), ...(state ? { state } : {}), ...(segment ? { segment: { contains: segment, mode: 'insensitive' } } : {}) };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.company.findMany({ where, orderBy: [{ importedAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * 20, take: 20 }),
       this.prisma.company.count({ where }),
