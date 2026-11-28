@@ -6,7 +6,9 @@ Importa empresas fornecidas por usuários com fonte e direitos de uso declarados
 
 Baixe um extrato regional `.osm.pbf` da [Geofabrik](https://download.geofabrik.de/south-america/brazil/) fora do repositório e confira o checksum publicado. Para gerar até 1000 candidatos de Rondônia em um arquivo novo, execute `corepack pnpm --filter @leadhunter/discovery-service osm:extract --input C:/dados/norte-latest.osm.pbf --state RO --output C:/dados/ro-candidatos.ndjson --limit 1000`. O diretório de saída deve existir e o arquivo de saída não pode existir. O limite aceito é de 1 a 10000.
 
-Cada linha traz nome, cidade, UF, segmento, ID externo, URL do objeto OSM, atribuição, nome do extrato e horário de processamento. Apenas estabelecimentos com endereço e UF declarados no próprio OSM entram na saída. O comando não insere empresas no banco; candidatos requerem revisão de qualidade e das obrigações ODbL antes de exposição no produto. Consulte [ADR 0014](../../docs/adr/0014-leitura-extratos-osm.md).
+Cada linha traz nome, cidade, UF, segmento, ID externo, URL do objeto OSM, atribuição, nome do extrato, horário de processamento e `locationEvidence`. Quando a UF está na tag `addr:state`, o valor é `osm:addr:state`. Sem essa tag, o comando só aceita `addr:city` cujo nome de município ocorre em uma única UF no [cadastro local derivado da API do IBGE](https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado); nesse caso, o valor é `ibge:municipality-name` e `locationSourceUrl` identifica a fonte. Nomes homônimos ou não reconhecidos exigem UF explícita. Uma cidade reconhecida em outra UF é rejeitada mesmo se houver UF declarada. A comparação ignora acentos e caixa, mas exige o nome completo do município. O cadastro é versionado no código para manter a extração sem rede; para atualizá-lo, execute `node scripts/update-ibge-municipalities.mjs` e revise o diff e as contagens antes de fazer commit.
+
+O comando não insere empresas no banco; candidatos requerem revisão de qualidade e das obrigações ODbL antes de exposição no produto. Consulte [ADR 0014](../../docs/adr/0014-leitura-extratos-osm.md).
 
 ## Contrato inicial
 

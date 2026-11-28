@@ -1,3 +1,5 @@
+import { municipalityStates } from './ibge-municipalities';
+
 export interface OsmEntity {
   type?: unknown;
   id?: unknown;
@@ -14,6 +16,8 @@ export interface OsmCandidate {
   sourceName: 'OpenStreetMap';
   sourceUrl: string;
   attribution: '© OpenStreetMap contributors (ODbL 1.0)';
+  locationEvidence: 'osm:addr:state' | 'ibge:municipality-name';
+  locationSourceUrl?: string;
 }
 
 const stateNames: Record<string, string> = {
@@ -39,7 +43,7 @@ function tagsOf(value: unknown): Record<string, string> | null {
   return Object.fromEntries(Object.entries(tags).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
 }
 
-/** Converte somente estabelecimentos com nome e endereço suficiente para uma UF confirmada no próprio OSM. */
+/** Exige UF explícita no OSM ou município com nome exclusivo em uma UF no cadastro do IBGE. */
 export function toOsmCandidate(entity: OsmEntity, state: string): OsmCandidate | null {
   if (!isBrazilianState(state) || !['node', 'way', 'relation'].includes(String(entity.type))) return null;
   if (!Number.isSafeInteger(entity.id) || Number(entity.id) <= 0) return null;
@@ -51,9 +55,19 @@ export function toOsmCandidate(entity: OsmEntity, state: string): OsmCandidate |
   const name = tags.name?.trim();
   const city = tags['addr:city']?.trim();
   const taggedState = tags['addr:state'];
-  if (!name || name.length < 2 || name.length > 160 || !city || city.length < 2 || city.length > 100 || !taggedState) return null;
-  const normalizedState = fold(taggedState);
-  if (normalizedState !== state && normalizedState !== stateNames[state]) return null;
+  if (!name || name.length < 2 || name.length > 160 || !city || city.length < 2 || city.length > 100) return null;
+  const knownStates = municipalityStates[fold(city)];
+  let locationEvidence: OsmCandidate['locationEvidence'];
+  if (taggedState) {
+    const normalizedState = fold(taggedState);
+    if (normalizedState !== state && normalizedState !== stateNames[state]) return null;
+    // Uma cidade reconhecida em outra UF invalida o endereço; nomes homônimos aceitam a UF explícita.
+    if (knownStates && !knownStates.includes(state)) return null;
+    locationEvidence = 'osm:addr:state';
+  } else {
+    if (knownStates?.length !== 1 || knownStates[0] !== state) return null;
+    locationEvidence = 'ibge:municipality-name';
+  }
   const segment = `${category}:${kind}`;
   if (segment.length > 100) return null;
   const externalId = `${entity.type}/${entity.id}`;
@@ -70,5 +84,7 @@ export function toOsmCandidate(entity: OsmEntity, state: string): OsmCandidate |
     sourceName: 'OpenStreetMap',
     sourceUrl: `https://www.openstreetmap.org/${externalId}`,
     attribution: '© OpenStreetMap contributors (ODbL 1.0)',
+    locationEvidence,
+    ...(locationEvidence === 'ibge:municipality-name' ? { locationSourceUrl: 'https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado' } : {}),
   };
 }
