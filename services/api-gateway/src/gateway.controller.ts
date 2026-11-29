@@ -187,6 +187,15 @@ export class GatewayController {
     reply.code(result.status).send(result.body);
   }
 
+  @Get('organizations/:organizationId/leads/:leadId/history')
+  async leadHistory(@Param('organizationId') organizationId: string, @Param('leadId') leadId: string, @Query('page') page: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !/^[0-9a-f-]{36}$/i.test(leadId) || (page !== undefined && (typeof page !== 'string' || !/^[1-9]\d{0,3}$/.test(page) || Number(page) > 1000))) throw new BadRequestException('Consulta de histórico inválida');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    const result = await this.crm.forward('GET', organizationId, leadId, false, { page }, undefined, authorization, request.id, 'history');
+    reply.code(result.status).send(result.body);
+  }
+
   @Delete('organizations/:organizationId/leads/:leadId')
   async removeLead(@Param('organizationId') organizationId: string, @Param('leadId') leadId: string, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !/^[0-9a-f-]{36}$/i.test(leadId)) throw new BadRequestException('Identificador inválido');

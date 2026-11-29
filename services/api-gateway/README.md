@@ -1,6 +1,6 @@
 # API Gateway
 
-Entrada HTTP do frontend. Encaminha rotas fixas de autenticação, sessões, atividade de segurança, exportação de identidade e organizações à identidade, importação/listagem/exclusão/exportação de empresas à descoberta e criação/listagem/estágio/exportação/exclusão de leads ao CRM. Valida JWT preliminarmente nas rotas protegidas; os serviços confirmam a sessão e o vínculo com a organização. Impõe limite inicial de 60 requisições por minuto por IP e restringe CORS à origem configurada.
+Entrada HTTP do frontend. Encaminha rotas fixas de autenticação, sessões, atividade de segurança, exportação de identidade e organizações à identidade, importação/listagem/exclusão/exportação de empresas à descoberta e criação/listagem/estágio/histórico/exportação/exclusão de leads ao CRM. Valida JWT preliminarmente nas rotas protegidas; os serviços confirmam a sessão e o vínculo com a organização. Impõe limite inicial de 60 requisições por minuto por IP e restringe CORS à origem configurada.
 
 Os contratos OpenAPI de [autenticação](../../docs/api/auth.openapi.json), [organizações e descoberta](../../docs/api/organizations.openapi.json) e [CRM](../../docs/api/crm.openapi.json) cobrem as rotas públicas atuais. O lint compara seus caminhos e métodos com os decorators do gateway.
 

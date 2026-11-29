@@ -11,8 +11,8 @@ export class CrmProxy {
     if (!['http:', 'https:'].includes(this.baseUrl.protocol)) throw new Error('CRM_URL deve usar HTTP ou HTTPS');
   }
 
-  async forward(method: 'GET' | 'POST' | 'DELETE', organizationId: string, leadId: string | undefined, stage: boolean, query: { page?: string; stage?: string; after?: string }, body: unknown, authorization: string | undefined, correlationId: string, action?: 'export'): Promise<ProxyResult> {
-    const path = `/api/v1/organizations/${organizationId}/leads${action ? '/export' : leadId ? `/${leadId}${stage ? '/stage' : ''}` : ''}`;
+  async forward(method: 'GET' | 'POST' | 'DELETE', organizationId: string, leadId: string | undefined, stage: boolean, query: { page?: string; stage?: string; after?: string }, body: unknown, authorization: string | undefined, correlationId: string, action?: 'export' | 'history'): Promise<ProxyResult> {
+    const path = `/api/v1/organizations/${organizationId}/leads${action === 'export' ? '/export' : leadId ? `/${leadId}${stage ? '/stage' : action === 'history' ? '/history' : ''}` : ''}`;
     const url = new URL(path, this.baseUrl);
     if (method === 'GET') for (const [key, value] of Object.entries(query)) if (value !== undefined) url.searchParams.set(key, value);
     try {

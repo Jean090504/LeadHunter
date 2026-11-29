@@ -35,6 +35,7 @@ Atualizado em 2026-11-28.
 - Importação CSV na interface para até 100 empresas por lote autorizado, com validação local de UTF-8, colunas, identificadores e URLs antes do envio ao contrato existente.
 - Link HTTPS opcional da fonte declarado na importação manual ou CSV, persistido por lote e empresa e exposto na listagem e exportação, sem acesso automático ao endereço.
 - CNPJ alfanumérico aceito na importação e supressão, com normalização de letras para maiúsculas e preservação dos CNPJs numéricos.
+- CRM inicial com banco próprio: leads declarados, pipeline, histórico de estágios, exportação, exclusão individual e total, escopo por organização e retenção.
 
 ## Em desenvolvimento
 
@@ -42,7 +43,7 @@ Atualizado em 2026-11-28.
 
 ## Pendente
 
-- Descoberta automática por provedor autorizado, inteligência digital, CRM, automação e preparação operacional; completar gateway e interface para produção.
+- Descoberta automática por provedor autorizado, inteligência digital, recursos avançados do CRM (contatos, interações e propostas), automação e preparação operacional; completar gateway e interface para produção.
 - Definir contratos de eventos e integrações autorizadas quando os fluxos correspondentes forem implementados; detalhar os formatos de exportação de identidade por seção.
 - A avaliação inicial de OSM em `docs/integrations/openstreetmap.md` desaconselha instâncias públicas como fonte operacional do SaaS; escolher provedor contratado, instância própria ou importação autorizada.
 - Validar juridicamente fontes, termos, base legal e retenção antes de coletar dados reais.
@@ -276,3 +277,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: proprietário pode exportar os leads ativos da organização por cursor de até 100 registros, sem identificador do criador, e excluir todos os leads mediante confirmação do ID da organização. A exclusão inclui vencidos ainda não expurgados; a interface exige digitar `EXCLUIR` e oferece download JSON com limite de 10 MB ou 10 mil registros. Contrato OpenAPI e READMEs atualizados. Não houve dependência, migration ou variável de ambiente nova.
 - Verificações: lint com 24 rotas OpenAPI, typecheck e build passaram; 64 testes passaram com PostgreSQL local e sem migrations pendentes. Os testes novos verificam acesso exclusivo do proprietário, isolamento entre organizações, confirmação da exclusão, cursor, encaminhamento pelo gateway e chamadas da interface. O build exibiu os avisos anteriores do Rollup sobre comentários em Zod.
 - Limites: a exportação paginada não é um snapshot; alterações durante o download podem mudar o conjunto. A exclusão de descoberta continua independente da exclusão de CRM. O Compose completo e o fluxo visual seguem sem execução neste computador sem Docker/WSL.
+
+## Incremento de histórico de estágios do CRM — 2026-11-28
+
+- Concluído: cada mudança real de estágio grava autor, estágio anterior, novo estágio e data na mesma transação da atualização. Repetir o estágio atual não cria evento; mudança concorrente com estágio já alterado retorna conflito. A listagem paginada de 20 eventos exige vínculo com a organização e lead não vencido. Eventos são excluídos em cascata com o lead. Interface, gateway e OpenAPI expõem o histórico. ADR 0023 documenta custo, retenção e privacidade. Nenhuma dependência, variável de ambiente ou serviço novo.
+- Verificações: migration `20261128000002_stage_history` aplicada em `crm` e `crm_test`; lint com 25 rotas OpenAPI, typecheck, build e 66 testes passaram com PostgreSQL local. Testes cobrem evento único, autor, isolamento, indisponibilidade após vencimento, cascata, gateway e interface. O build exibiu apenas os avisos anteriores do Rollup sobre comentários em Zod.
+- Limites: estágios anteriores à migration não têm histórico reconstruído. O ID do autor é visível aos membros da organização enquanto o lead existir. A exportação atual de leads não inclui os eventos; a exportação completa para direitos de acesso ainda precisa ser ampliada. Compose completo e fluxo visual seguem sem execução neste computador sem Docker/WSL.
