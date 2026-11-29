@@ -153,6 +153,15 @@ export class GatewayController {
     reply.code(result.status).send(result.body);
   }
 
+  @Get('organizations/:organizationId/leads/metrics')
+  async leadMetrics(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    const result = await this.crm.forward('GET', organizationId, undefined, false, {}, undefined, authorization, request.id, 'metrics');
+    reply.code(result.status).send(result.body);
+  }
+
   @Get('organizations/:organizationId/leads/export')
   async exportLeads(@Param('organizationId') organizationId: string, @Query('after') after: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     const validCursor = after === undefined || (typeof after === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(after));

@@ -14,6 +14,7 @@ export interface LeadInput { name: string; city: string; state: string; segment:
 export interface LeadStageEvent { id: string; actorUserId: string; fromStage: LeadStage; toStage: LeadStage; lossReason: LossReason | null; createdAt: string }
 export type InteractionKind = 'CALL' | 'EMAIL' | 'MEETING' | 'OTHER';
 export interface LeadInteraction { id: string; actorUserId: string; kind: InteractionKind; summary: string; occurredAt: string; createdAt: string }
+export interface LeadMetrics { asOf: string; total: number; byStage: Record<LeadStage, number>; byLossReason: Record<LossReason | 'UNSPECIFIED', number> }
 export type IdentityExportSection = 'profile' | 'memberships' | 'sessions' | 'security-events';
 export type DiscoveryExportSection = 'companies' | 'batches' | 'erasures';
 export interface ExportPage { items: Record<string, unknown>[]; nextCursor: string | null }
@@ -73,6 +74,7 @@ export const api = {
   suppressCompany: (accessToken: string, organizationId: string, company: Company, retentionDays: number): Promise<{ deletedCompanies: number; expiresAt: string }> => request(`/organizations/${organizationId}/companies/suppressions`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(company.cnpj ? { cnpj: company.cnpj, retentionDays } : { sourceName: company.sourceName, externalId: company.externalId, retentionDays }) }),
   eraseCompanies: (accessToken: string, organizationId: string): Promise<{ deletedCompanies: number; deletedBatches: number }> => request(`/organizations/${organizationId}/companies`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ confirmOrganizationId: organizationId }) }),
   leads: (accessToken: string, organizationId: string, page: number): Promise<{ items: Lead[]; page: number; total: number }> => request(`/organizations/${organizationId}/leads?page=${page}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
+  leadMetrics: (accessToken: string, organizationId: string): Promise<LeadMetrics> => request(`/organizations/${organizationId}/leads/metrics`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
   createLead: (accessToken: string, organizationId: string, input: LeadInput): Promise<Lead> => request(`/organizations/${organizationId}/leads`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(input) }),
   setLeadStage: (accessToken: string, organizationId: string, leadId: string, stage: LeadStage, lossReason?: LossReason): Promise<Lead> => request(`/organizations/${organizationId}/leads/${leadId}/stage`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ stage, ...(lossReason ? { lossReason } : {}) }) }),
   leadHistory: (accessToken: string, organizationId: string, leadId: string, page: number): Promise<{ items: LeadStageEvent[]; page: number; total: number }> => request(`/organizations/${organizationId}/leads/${leadId}/history?page=${page}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),

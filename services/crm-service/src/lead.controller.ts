@@ -1,7 +1,7 @@
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Header, Headers, Inject, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { AccessService } from './access.service';
-import { LeadStage, Prisma } from './generated/client';
+import { LeadStage, LossReason, Prisma } from './generated/client';
 import { PrismaService } from './prisma.service';
 
 const leadInput = z.strictObject({
@@ -57,6 +57,25 @@ export class LeadController {
       this.prisma.lead.count({ where }),
     ]);
     return { items, page, total };
+  }
+
+  @Get('metrics')
+  @Header('Cache-Control', 'no-store')
+  async metrics(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined): Promise<{ asOf: Date; total: number; byStage: Record<LeadStage, number>; byLossReason: Record<LossReason | 'UNSPECIFIED', number> }> {
+    const id = this.organizationId(organizationId);
+    await this.access.requireMembership(id, authorization);
+    const asOf = new Date();
+    const where: Prisma.LeadWhereInput = { organizationId: id, expiresAt: { gt: asOf } };
+    // As duas agregações usam o mesmo instante para excluir leads vencidos sem carregar registros individuais.
+    const [stages, reasons] = await Promise.all([
+      this.prisma.lead.groupBy({ by: ['stage'], where, orderBy: { stage: 'asc' }, _count: { _all: true } }),
+      this.prisma.lead.groupBy({ by: ['lossReason'], where: { ...where, stage: 'LOST' }, orderBy: { lossReason: 'asc' }, _count: { _all: true } }),
+    ]);
+    const byStage = Object.fromEntries(Object.values(LeadStage).map((stage) => [stage, 0])) as Record<LeadStage, number>;
+    const byLossReason = Object.fromEntries([...Object.values(LossReason), 'UNSPECIFIED'].map((reason) => [reason, 0])) as Record<LossReason | 'UNSPECIFIED', number>;
+    for (const row of stages) byStage[row.stage] = row._count._all;
+    for (const row of reasons) byLossReason[row.lossReason ?? 'UNSPECIFIED'] = row._count._all;
+    return { asOf, total: Object.values(byStage).reduce((sum, count) => sum + count, 0), byStage, byLossReason };
   }
 
   @Get('export')

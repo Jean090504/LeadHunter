@@ -149,3 +149,15 @@ describe('motivo de perda do CRM', () => {
     expect(JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)).toEqual({ stage: 'CONTACTED' });
   });
 });
+
+describe('indicadores do CRM', () => {
+  it('consulta os agregados da organização sem cache', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ total: 0, byStage: {}, byLossReason: {} }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.leadMetrics(accessToken, 'organization-id');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/organization-id/leads/metrics');
+    expect(fetchMock.mock.calls[0]?.[1].cache).toBe('no-store');
+  });
+});
