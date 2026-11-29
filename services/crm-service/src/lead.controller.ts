@@ -70,6 +70,21 @@ export class LeadController {
     return { items: rows.slice(0, 100), nextCursor: rows.length > 100 ? rows[99]?.id ?? null : null };
   }
 
+  @Get('export/history')
+  @Header('Cache-Control', 'no-store')
+  async exportHistory(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: (StageEventView & { leadId: string })[]; nextCursor: string | null }> {
+    const id = this.organizationId(organizationId);
+    const actor = await this.access.requireMembership(id, authorization);
+    if (actor.role !== 'OWNER') throw new ForbiddenException('Somente o proprietário pode exportar histórico');
+    const parsed = z.strictObject({ after: z.uuid().optional() }).safeParse(query);
+    if (!parsed.success) throw new BadRequestException('Consulta de exportação inválida');
+    const rows = await this.prisma.leadStageEvent.findMany({
+      where: { organizationId: id, lead: { organizationId: id, expiresAt: { gt: new Date() } }, ...(parsed.data.after ? { id: { gt: parsed.data.after } } : {}) },
+      select: { ...stageEventSelect, leadId: true }, orderBy: { id: 'asc' }, take: 101,
+    });
+    return { items: rows.slice(0, 100), nextCursor: rows.length > 100 ? rows[99]?.id ?? null : null };
+  }
+
   @Delete()
   async erase(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Body() body: unknown): Promise<{ deletedLeads: number }> {
     const id = this.organizationId(organizationId);

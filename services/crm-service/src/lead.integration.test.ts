@@ -59,6 +59,8 @@ describe.skipIf(!databaseUrl)('CRM no PostgreSQL', () => {
     const first = await controller.create(firstOrganization, `Bearer creator:${firstOrganization}`, input);
     const second = await controller.create(firstOrganization, `Bearer creator:${firstOrganization}`, { ...input, name: 'Segunda fixture' });
     const other = await controller.create(secondOrganization, `Bearer creator:${secondOrganization}`, input);
+    await controller.setStage(firstOrganization, first.id, `Bearer creator:${firstOrganization}`, { stage: 'QUALIFIED' });
+    await controller.setStage(secondOrganization, other.id, `Bearer creator:${secondOrganization}`, { stage: 'WON' });
     await expect(controller.exportPage(firstOrganization, `Bearer member:${firstOrganization}`, {})).rejects.toBeInstanceOf(ForbiddenException);
     await expect(controller.erase(firstOrganization, `Bearer member:${firstOrganization}`, { confirmOrganizationId: firstOrganization })).rejects.toBeInstanceOf(ForbiddenException);
     await expect(controller.erase(firstOrganization, `Bearer owner:${firstOrganization}`, { confirmOrganizationId: secondOrganization })).rejects.toThrow('Confirmação');
@@ -67,9 +69,15 @@ describe.skipIf(!databaseUrl)('CRM no PostgreSQL', () => {
     expect(exported.items.every((item) => !('createdByUserId' in item))).toBe(true);
     const after = await controller.exportPage(firstOrganization, `Bearer owner:${firstOrganization}`, { after: exported.items[0]?.id });
     expect(after.items.map(({ id }) => id)).toEqual([exported.items[1]?.id]);
+    await expect(controller.exportHistory(firstOrganization, `Bearer member:${firstOrganization}`, {})).rejects.toBeInstanceOf(ForbiddenException);
+    const events = await controller.exportHistory(firstOrganization, `Bearer owner:${firstOrganization}`, {});
+    expect(events.items).toHaveLength(1);
+    expect(events.items[0]).toMatchObject({ leadId: first.id, fromStage: 'NEW', toStage: 'QUALIFIED', actorUserId: creator });
+    expect((await controller.exportHistory(firstOrganization, `Bearer owner:${firstOrganization}`, { after: events.items[0]?.id })).items).toHaveLength(0);
     const totalBeforeErase = await prisma.lead.count({ where: { organizationId: firstOrganization } });
     expect(await controller.erase(firstOrganization, `Bearer owner:${firstOrganization}`, { confirmOrganizationId: firstOrganization })).toEqual({ deletedLeads: totalBeforeErase });
     expect((await controller.exportPage(firstOrganization, `Bearer owner:${firstOrganization}`, {})).items).toHaveLength(0);
+    expect((await controller.exportHistory(firstOrganization, `Bearer owner:${firstOrganization}`, {})).items).toHaveLength(0);
     expect((await controller.list(secondOrganization, `Bearer member:${secondOrganization}`, {})).items.some(({ id }) => id === other.id)).toBe(true);
   });
 });

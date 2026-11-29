@@ -11,5 +11,5 @@ Registrar cada mudança de estágio em uma tabela vinculada ao lead, com organiz
 ## Custos e limites
 
 - A tabela e o índice aumentam armazenamento e escrita por mudança. Não há dependência, processo ou serviço novo.
-- O identificador do autor é visível aos membros da organização para responsabilização, mas não é nome nem contato. Ele permanece somente enquanto o lead existir. A exportação atual de leads não inclui o histórico; exportação completa para direitos de acesso deve ser ampliada antes de produção.
+- O identificador do autor é visível aos membros da organização para responsabilização, mas não é nome nem contato. Ele permanece somente enquanto o lead existir. O proprietário exporta leads e eventos em arquivos separados; ambos omitem registros vencidos e não oferecem snapshot entre páginas.
 - Eventos anteriores a esta migration não podem ser reconstruídos. A trilha registra mudanças de estágio, não é um log de todas as ações do CRM.

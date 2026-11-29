@@ -163,6 +163,16 @@ export class GatewayController {
     reply.code(result.status).send(result.body);
   }
 
+  @Get('organizations/:organizationId/leads/export/history')
+  async exportLeadHistory(@Param('organizationId') organizationId: string, @Query('after') after: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    const validCursor = after === undefined || (typeof after === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(after));
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !validCursor) throw new BadRequestException('Consulta de exportação inválida');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    const result = await this.crm.forward('GET', organizationId, undefined, false, { after }, undefined, authorization, request.id, 'export-history');
+    reply.code(result.status).send(result.body);
+  }
+
   @Delete('organizations/:organizationId/leads')
   async eraseLeads(@Param('organizationId') organizationId: string, @Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
