@@ -153,9 +153,11 @@ services:
       dockerfile: services/digital-intelligence-service/Dockerfile
     environment:
       IDENTITY_URL: http://identity:3001
+      DISCOVERY_URL: http://discovery:3002
       DIGITAL_INTELLIGENCE_PORT: 3004
     depends_on:
       - identity
+      - discovery
   web:
     build:
       context: .

@@ -11,8 +11,8 @@ export class DigitalProxy {
     if (!['http:', 'https:'].includes(this.baseUrl.protocol)) throw new Error('DIGITAL_INTELLIGENCE_URL deve usar HTTP ou HTTPS');
   }
 
-  async inspect(organizationId: string, body: unknown, authorization: string | undefined, correlationId: string): Promise<ProxyResult> {
-    const url = new URL(`/api/v1/organizations/${organizationId}/websites/inspect`, this.baseUrl);
+  async inspect(organizationId: string, companyId: string, body: unknown, authorization: string | undefined, correlationId: string): Promise<ProxyResult> {
+    const url = new URL(`/api/v1/organizations/${organizationId}/companies/${companyId}/website-inspections`, this.baseUrl);
     try {
       const response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-correlation-id': correlationId, ...(authorization ? { authorization } : {}) }, body: JSON.stringify(body ?? {}), signal: AbortSignal.timeout(10000) });
       return { status: response.status, body: await response.json() as unknown };

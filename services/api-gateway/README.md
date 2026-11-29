@@ -2,6 +2,8 @@
 
 Entrada HTTP do frontend. Encaminha rotas fixas de autenticação, sessões, atividade de segurança, exportação de identidade e organizações à identidade, importação/listagem/exclusão/exportação de empresas à descoberta e criação/listagem/estágio/histórico/exportação/exclusão de leads ao CRM. Valida JWT preliminarmente nas rotas protegidas; os serviços confirmam a sessão e o vínculo com a organização. Impõe limite inicial de 60 requisições por minuto por IP e restringe CORS à origem configurada.
 
+A inspeção digital recebe apenas o ID de uma empresa importada e confirmação explícita; o serviço digital obtém o website ativo da descoberta. O cliente não escolhe o destino da requisição externa no corpo da rota.
+
 Os contratos OpenAPI de [autenticação](../../docs/api/auth.openapi.json), [organizações e descoberta](../../docs/api/organizations.openapi.json), [CRM](../../docs/api/crm.openapi.json) e [inspeção digital](../../docs/api/digital.openapi.json) cobrem as rotas públicas atuais. O lint compara seus caminhos e métodos com os decorators do gateway.
 
 ## Configuração

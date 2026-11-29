@@ -17,6 +17,8 @@ Convites ainda pendentes podem ser listados e revogados pelo proprietário; veja
 
 Os contratos OpenAPI de [autenticação](./docs/api/auth.openapi.json), [organizações e descoberta](./docs/api/organizations.openapi.json), [CRM](./docs/api/crm.openapi.json) e [inspeção digital](./docs/api/digital.openapi.json) descrevem as rotas já expostas pelo gateway.
 
+A inspeção digital usa o website registrado em uma empresa importada ainda ativa e não aceita uma URL livre no pedido. Consulte o [ADR 0031](./docs/adr/0031-inspecao-vinculada-empresa.md).
+
 Monorepo com `pnpm` e TypeScript estrito. A separação prevista é: frontend React; gateway NestJS/Fastify; serviços de identidade, descoberta, inteligência digital e CRM; PostgreSQL por domínio; RabbitMQ para trabalho demorado; Redis para dados transitórios. A automação começa como módulo isolado até justificar serviço próprio. As decisões estão em [ADR 0001](./docs/adr/0001-arquitetura-inicial.md).
 
 ## Pré-requisitos e execução

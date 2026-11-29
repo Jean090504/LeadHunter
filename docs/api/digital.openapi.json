@@ -19,12 +19,12 @@
     }
   },
   "paths": {
-    "/organizations/{organizationId}/websites/inspect": {
+    "/organizations/{organizationId}/companies/{companyId}/website-inspections": {
       "post": {
-        "summary": "Inspecionar página inicial HTTPS de site informado",
-        "parameters": [{ "name": "organizationId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["website", "confirmed"], "additionalProperties": false, "properties": { "website": { "type": "string", "format": "uri", "maxLength": 500 }, "confirmed": { "const": true } } } } } },
-        "responses": { "201": { "description": "Resultado transitório, sem cache.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Inspection" } } } }, "400": { "description": "Entrada ou domínio recusado." }, "401": { "description": "Sessão inválida." }, "403": { "description": "Sem acesso à organização." }, "429": { "description": "Limite de requisições." }, "503": { "description": "Serviço de identidade ou digital indisponível." } }
+        "summary": "Inspecionar página inicial HTTPS do site de empresa importada ativa",
+        "parameters": [{ "name": "organizationId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }, { "name": "companyId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["confirmed"], "additionalProperties": false, "properties": { "confirmed": { "const": true } } } } } },
+        "responses": { "201": { "description": "Resultado transitório, sem cache.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Inspection" } } } }, "400": { "description": "Entrada ou domínio recusado." }, "401": { "description": "Sessão inválida." }, "403": { "description": "Sem acesso à organização." }, "404": { "description": "Empresa ausente, de outro tenant ou vencida." }, "429": { "description": "Limite de requisições." }, "503": { "description": "Serviço de identidade, descoberta ou digital indisponível." } }
       }
     }
   }

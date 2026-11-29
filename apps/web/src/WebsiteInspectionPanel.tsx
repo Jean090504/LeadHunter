@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, ApiError, WebsiteInspection } from './api';
 
-export function WebsiteInspectionPanel({ accessToken, organizationId, website }: { accessToken: string; organizationId: string; website: string }): React.JSX.Element {
+export function WebsiteInspectionPanel({ accessToken, organizationId, companyId }: { accessToken: string; organizationId: string; companyId: string }): React.JSX.Element {
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<WebsiteInspection | null>(null);
@@ -10,7 +10,7 @@ export function WebsiteInspectionPanel({ accessToken, organizationId, website }:
   async function inspect(): Promise<void> {
     if (!confirmed) return;
     setBusy(true); setError(''); setResult(null);
-    try { setResult(await api.inspectWebsite(accessToken, organizationId, website)); }
+    try { setResult(await api.inspectWebsite(accessToken, organizationId, companyId)); }
     catch (cause) { setError(cause instanceof ApiError ? cause.message : 'Não foi possível inspecionar o site.'); }
     finally { setBusy(false); }
   }
