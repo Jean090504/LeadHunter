@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccessService } from './access.service';
 import { LeadController } from './lead.controller';
@@ -128,6 +128,31 @@ describe.skipIf(!databaseUrl)('CRM no PostgreSQL', () => {
       expect((await controller.list(organization, `Bearer member:${organization}`, { stage: 'LOST' })).total).toBe(0);
       await expect(controller.list(organization, `Bearer member:${organization}`, { stage: 'INVALID' })).rejects.toBeInstanceOf(BadRequestException);
       await expect(controller.list(organization, `Bearer member:${firstOrganization}`, { stage: 'QUALIFIED' })).rejects.toBeInstanceOf(ForbiddenException);
+    } finally {
+      await prisma.lead.deleteMany({ where: { organizationId: organization } });
+    }
+  });
+
+  it('permite assumir e liberar leads com histórico isolado e exportável', async () => {
+    const organization = crypto.randomUUID();
+    const foreign = crypto.randomUUID();
+    try {
+      const lead = await controller.create(organization, `Bearer creator:${organization}`, input);
+      await expect(controller.setAssignment(organization, lead.id, `Bearer creator:${organization}`, { assignToMe: true, userId: teammate })).rejects.toBeInstanceOf(BadRequestException);
+      expect((await controller.setAssignment(organization, lead.id, `Bearer creator:${organization}`, { assignToMe: true })).assignedToUserId).toBe(creator);
+      expect((await controller.setAssignment(organization, lead.id, `Bearer creator:${organization}`, { assignToMe: true })).assignedToUserId).toBe(creator);
+      await expect(controller.setAssignment(organization, lead.id, `Bearer member:${organization}`, { assignToMe: true })).rejects.toBeInstanceOf(ConflictException);
+      await expect(controller.setAssignment(organization, lead.id, `Bearer member:${organization}`, { assignToMe: false })).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(controller.assignments(foreign, lead.id, `Bearer owner:${foreign}`, {})).rejects.toBeInstanceOf(NotFoundException);
+      expect((await controller.assignments(organization, lead.id, `Bearer member:${organization}`, {})).total).toBe(1);
+      await expect(controller.exportAssignments(organization, `Bearer member:${organization}`, {})).rejects.toBeInstanceOf(ForbiddenException);
+      expect((await controller.exportAssignments(organization, `Bearer owner:${organization}`, {})).items).toMatchObject([{ leadId: lead.id, toUserId: creator }]);
+      expect((await controller.setAssignment(organization, lead.id, `Bearer owner:${organization}`, { assignToMe: false })).assignedToUserId).toBeNull();
+      expect((await controller.assignments(organization, lead.id, `Bearer creator:${organization}`, {})).total).toBe(2);
+      expect((await controller.setAssignment(organization, lead.id, `Bearer member:${organization}`, { assignToMe: true })).assignedToUserId).toBe(teammate);
+      await expect(controller.setAssignment(foreign, lead.id, `Bearer owner:${foreign}`, { assignToMe: true })).rejects.toBeInstanceOf(NotFoundException);
+      await prisma.lead.delete({ where: { id: lead.id } });
+      expect(await prisma.leadAssignmentEvent.count({ where: { leadId: lead.id } })).toBe(0);
     } finally {
       await prisma.lead.deleteMany({ where: { organizationId: organization } });
     }

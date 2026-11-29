@@ -223,6 +223,33 @@ export class GatewayController {
     reply.code(result.status).send(result.body);
   }
 
+  @Post('organizations/:organizationId/leads/:leadId/assignment')
+  async setLeadAssignment(@Param('organizationId') organizationId: string, @Param('leadId') leadId: string, @Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !/^[0-9a-f-]{36}$/i.test(leadId)) throw new BadRequestException('Identificador inválido');
+    await this.identity.authorize(authorization);
+    const result = await this.crm.forward('POST', organizationId, leadId, false, {}, body, authorization, request.id, 'assignment');
+    reply.code(result.status).send(result.body);
+  }
+
+  @Get('organizations/:organizationId/leads/:leadId/assignments')
+  async leadAssignments(@Param('organizationId') organizationId: string, @Param('leadId') leadId: string, @Query('page') page: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !/^[0-9a-f-]{36}$/i.test(leadId) || (page !== undefined && (typeof page !== 'string' || !/^[1-9]\d{0,3}$/.test(page) || Number(page) > 1000))) throw new BadRequestException('Consulta de atribuições inválida');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    const result = await this.crm.forward('GET', organizationId, leadId, false, { page }, undefined, authorization, request.id, 'assignments');
+    reply.code(result.status).send(result.body);
+  }
+
+  @Get('organizations/:organizationId/leads/export/assignments')
+  async exportLeadAssignments(@Param('organizationId') organizationId: string, @Query('after') after: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    const validCursor = after === undefined || (typeof after === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(after));
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !validCursor) throw new BadRequestException('Consulta de exportação inválida');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    const result = await this.crm.forward('GET', organizationId, undefined, false, { after }, undefined, authorization, request.id, 'export-assignments');
+    reply.code(result.status).send(result.body);
+  }
+
   @Get('organizations/:organizationId/leads/export/interactions')
   async exportLeadInteractions(@Param('organizationId') organizationId: string, @Query('after') after: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     const validCursor = after === undefined || (typeof after === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(after));

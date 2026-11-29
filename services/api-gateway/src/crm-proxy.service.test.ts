@@ -72,4 +72,18 @@ describe('CrmProxy', () => {
     await new CrmProxy().forward('GET', 'org-fixture', undefined, false, {}, undefined, 'Bearer token', 'req-metrics', 'metrics');
     expect((fetchMock.mock.calls[0]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/metrics');
   });
+
+  it('encaminha atribuição, histórico e exportação ao CRM', async () => {
+    process.env.CRM_URL = 'http://crm.internal:3003';
+    const fetchMock = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ items: [] }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const proxy = new CrmProxy();
+    await proxy.forward('POST', 'org-fixture', 'lead-fixture', false, {}, { assignToMe: true }, 'Bearer token', 'req-1', 'assignment');
+    await proxy.forward('GET', 'org-fixture', 'lead-fixture', false, { page: '2' }, undefined, 'Bearer token', 'req-2', 'assignments');
+    await proxy.forward('GET', 'org-fixture', undefined, false, {}, undefined, 'Bearer token', 'req-3', 'export-assignments');
+    expect((fetchMock.mock.calls[0]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/lead-fixture/assignment');
+    expect((fetchMock.mock.calls[1]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/lead-fixture/assignments');
+    expect((fetchMock.mock.calls[1]?.[0] as URL).searchParams.get('page')).toBe('2');
+    expect((fetchMock.mock.calls[2]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/export/assignments');
+  });
 });

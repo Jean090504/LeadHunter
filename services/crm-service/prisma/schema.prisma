@@ -43,15 +43,30 @@ model Lead {
   sourceName   String
   stage        LeadStage @default(NEW)
   lossReason   LossReason?
+  assignedToUserId String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   expiresAt    DateTime
   stageEvents  LeadStageEvent[]
   interactions LeadInteraction[]
+  assignmentEvents LeadAssignmentEvent[]
 
   @@index([organizationId, createdAt, id])
   @@index([organizationId, stage])
   @@index([expiresAt])
+}
+
+model LeadAssignmentEvent {
+  id             String   @id @default(uuid())
+  organizationId String
+  leadId         String
+  actorUserId    String
+  fromUserId     String?
+  toUserId       String?
+  createdAt      DateTime @default(now())
+  lead           Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, leadId, createdAt, id])
 }
 
 model LeadInteraction {
