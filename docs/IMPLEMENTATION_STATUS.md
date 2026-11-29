@@ -50,8 +50,8 @@ Atualizado em 2026-11-28.
 
 ## Limitações e bloqueios externos
 
-- `docker` não está disponível no PATH; Corepack disponibilizou pnpm 12.23.0. PostgreSQL 17.12 instalado e ativo localmente. Credenciais locais estão em `.env` e `.env.admin.local`, ignorados pelo Git.
-- WSL também não está instalado; o Compose completo não pôde ser executado neste computador.
+- Docker Desktop foi instalado em 2026-11-29; o daemon ainda não inicia porque WSL não está instalado. A instalação do pacote Microsoft.WSL retornou `0x80073d28` por exigir administrador. Corepack disponibilizou pnpm 12.23.0. PostgreSQL 17.12 está ativo localmente. Credenciais locais estão em `.env` e `.env.admin.local`, ignorados pelo Git.
+- O Compose completo não pôde ser executado neste computador até habilitar WSL 2 com privilégios de administrador e, se necessário, reiniciar o Windows.
 - Não foram fornecidas credenciais externas; isso não impede a fundação, mas limita testes de integrações reais.
 - O repositório foi publicado no GitHub. Os PRs #1, #2 e #3 integraram a fundação, a retenção e a correção dos registros legados à `main`. A supressão foi integrada diretamente à `main` no commit de merge `4d4768f`.
 - O navegador integrado não esteve disponível nesta etapa para validar visualmente a nova tela; build da interface passou.
@@ -343,3 +343,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: a rota pública de inspeção recebe ID da empresa e confirmação, sem URL livre. O serviço digital obtém o website e vencimento pela descoberta, que filtra por organização, exige sessão válida e omite demais dados cadastrais. Empresa vencida, excluída, de outro tenant ou sem website não gera acesso ao site. Gateway, interface, contrato OpenAPI, Compose e READMEs atualizados. O ADR 0031 registra o novo fluxo e seus limites. Não há dependência, migration ou serviço novo.
 - Verificações: lint com 39 rotas OpenAPI, typecheck, build e 93 testes passaram com PostgreSQL local e migrations sem pendências. Testes novos verificam isolamento entre organizações, exclusão por vencimento, resposta mínima da descoberta, tratamento de empresa sem website e corpo sem URL no cliente. Os avisos anteriores do Rollup sobre comentários em Zod persistem.
 - Limites: a URL é declarada na importação; a associação com a empresa não foi confirmada por fonte independente. O resultado ainda é transitório. A exclusão após a consulta não desfaz uma requisição já iniciada; o fluxo não persiste evidências. Compose completo e fluxo visual seguem sem execução sem Docker/WSL. Descoberta automática, IA, orçamento distribuído e revisão jurídica permanecem pendentes.
+
+## Incremento de operação local — 2026-11-29
+
+- Concluído: `scripts/local.ps1` compila, aplica migrations e inicia gateway, quatro serviços e interface em processos identificados; `status` consulta os seis endpoints e `stop` encerra apenas os PIDs registrados com o horário de início correspondente. O script exige URLs dos três bancos locais, segredos mínimos e portas livres. Logs ficam em `.local-run/`, ignorado pelo Git. O serviço digital recebeu endpoint de saúde próprio. O build dos serviços Prisma agora copia os clientes gerados para `dist`; os Dockerfiles de identidade, descoberta e CRM incluem o script de cópia. Não houve nova dependência, migration ou variável de ambiente.
+- Verificações: primeira inicialização encontrou ausência dos clientes Prisma em `dist` apesar do build aprovado; corrigida. Segunda execução iniciou os seis processos, e `status` retornou `pronto` em todos. Lint com 39 rotas OpenAPI, typecheck, build e 93 testes passaram com PostgreSQL local; as três bases não tinham migrations pendentes. O build manteve os avisos anteriores do Rollup sobre comentários em Zod.
+- Ambiente: Ollama 0.40.19 e Docker Desktop 4.100.1 foram instalados. O daemon Docker permanece indisponível porque WSL não está instalado; a tentativa de instalar `Microsoft.WSL` terminou em `0x80073d28`, exigindo administrador. A execução local usa PostgreSQL já instalado e não depende do Docker. O Compose e a inferência de IA ainda não foram validados neste incremento.
