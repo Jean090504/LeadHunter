@@ -36,6 +36,15 @@ describe('CRM', () => {
     await api.leadHistory(accessToken, 'org-fixture', 'lead-fixture', 2);
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/org-fixture/leads/lead-fixture/history?page=2');
   });
+
+  it('solicita a exportação separada do histórico do CRM', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [], nextCursor: null }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.exportLeadHistory(accessToken, 'org-fixture', 'cursor-fixture');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/org-fixture/leads/export/history?after=cursor-fixture');
+  });
 });
 
 afterEach(() => { session.set(null); vi.unstubAllGlobals(); });

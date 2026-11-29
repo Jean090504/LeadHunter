@@ -43,4 +43,12 @@ describe('CrmProxy', () => {
     expect((fetchMock.mock.calls[0]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/lead-fixture/history');
     expect((fetchMock.mock.calls[0]?.[0] as URL).searchParams.get('page')).toBe('2');
   });
+
+  it('encaminha exportação do histórico sem ID de lead no caminho', async () => {
+    process.env.CRM_URL = 'http://crm.internal:3003';
+    const fetchMock = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ items: [] }) });
+    vi.stubGlobal('fetch', fetchMock);
+    await new CrmProxy().forward('GET', 'org-fixture', undefined, false, { after: 'cursor-fixture' }, undefined, 'Bearer token-fixture', 'req-4', 'export-history');
+    expect((fetchMock.mock.calls[0]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/export/history');
+  });
 });
