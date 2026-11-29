@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, Company, LeadInput, LeadStage } from './api';
+import { collectExport, downloadExport } from './export';
 
 const stageLabels: Record<LeadStage, string> = { NEW: 'Novo', CONTACTED: 'Contatado', QUALIFIED: 'Qualificado', WON: 'Ganho', LOST: 'Perdido' };
 const stages = Object.keys(stageLabels) as LeadStage[];
@@ -11,12 +12,13 @@ function draftInput(company: Company): LeadInput {
   return { name: company.name, city: company.city, state: company.state, segment: company.segment, sourceName: company.sourceName, retentionDays: Math.min(90, Math.max(1, remainingDays)) };
 }
 
-export function LeadPanel({ accessToken, organizationId, draft }: { accessToken: string; organizationId: string; draft: Company | null }): React.JSX.Element {
+export function LeadPanel({ accessToken, organizationId, draft, canErase }: { accessToken: string; organizationId: string; draft: Company | null; canErase: boolean }): React.JSX.Element {
   const [input, setInput] = useState<LeadInput>(() => draft ? draftInput(draft) : empty);
   const [confirmed, setConfirmed] = useState(false);
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [eraseConfirmation, setEraseConfirmation] = useState('');
   const queryClient = useQueryClient();
   const leads = useQuery({ queryKey: ['leads', organizationId, page], queryFn: () => api.leads(accessToken, organizationId, page) });
 
@@ -53,6 +55,27 @@ export function LeadPanel({ accessToken, organizationId, draft }: { accessToken:
     finally { setBusy(false); }
   }
 
+  async function exportLeads(): Promise<void> {
+    setBusy(true); setMessage('');
+    try {
+      const content = await collectExport((after) => api.exportLeads(accessToken, organizationId, after));
+      downloadExport(content, 'leadhunter-crm-leads.json');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Falha ao exportar leads.'); }
+    finally { setBusy(false); }
+  }
+
+  async function eraseLeads(): Promise<void> {
+    if (eraseConfirmation !== 'EXCLUIR') return;
+    setBusy(true); setMessage('');
+    try {
+      const result = await api.eraseLeads(accessToken, organizationId);
+      setEraseConfirmation(''); setPage(1);
+      setMessage(`${result.deletedLeads} leads excluídos do CRM.`);
+      await queryClient.invalidateQueries({ queryKey: ['leads', organizationId] });
+    } catch (error) { setMessage(error instanceof ApiError ? error.message : 'Falha ao excluir leads.'); }
+    finally { setBusy(false); }
+  }
+
   return <div className="surface lead-panel"><h2>Leads e oportunidades</h2><p className="muted">Registre dados comerciais declarados por sua organização. Estes registros são independentes das empresas importadas; exclua o lead separadamente quando necessário.</p>
     <form onSubmit={(event) => void create(event)}>
       {(['name', 'city', 'state', 'segment', 'sourceName'] as const).map((field) => <div key={field}><label htmlFor={`lead-${field}`}>{({ name: 'Empresa', city: 'Cidade', state: 'UF', segment: 'Segmento', sourceName: 'Fonte declarada' })[field]}</label><input id={`lead-${field}`} value={input[field]} onChange={(event) => setInput({ ...input, [field]: event.target.value })} required maxLength={field === 'name' ? 160 : field === 'sourceName' ? 120 : 100} /></div>)}
@@ -64,5 +87,6 @@ export function LeadPanel({ accessToken, organizationId, draft }: { accessToken:
     <h3>Pipeline</h3>{leads.isLoading && <p>Carregando...</p>}{leads.isError && <div role="alert" className="notice error">Falha ao carregar leads. <button type="button" onClick={() => void leads.refetch()}>Tentar novamente</button></div>}{leads.data?.total === 0 && <p className="muted">Nenhum lead registrado.</p>}
     {leads.data?.items.map((lead) => <article className="company-row" key={lead.id}><strong>{lead.name}</strong><span>{lead.city}/{lead.state} · {lead.segment}</span><small>Fonte: {lead.sourceName} · Retenção até {new Date(lead.expiresAt).toLocaleDateString('pt-BR')}</small><label htmlFor={`lead-stage-${lead.id}`}>Estágio</label><select id={`lead-stage-${lead.id}`} value={lead.stage} disabled={busy} onChange={(event) => void changeStage(lead.id, event.target.value as LeadStage)}>{stages.map((stage) => <option key={stage} value={stage}>{stageLabels[stage]}</option>)}</select><button type="button" disabled={busy} onClick={() => void remove(lead.id)}>Excluir lead</button></article>)}
     {leads.data && leads.data.total > 20 && <div className="pagination"><button disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button><span>Página {page}</span><button disabled={page * 20 >= leads.data.total} onClick={() => setPage(page + 1)}>Próxima</button></div>}
+    {canErase && <div className="erase-box"><h3>Dados de CRM da organização</h3><p className="muted">Baixe os leads ativos em JSON ou apague todos os leads, inclusive os vencidos que ainda não foram expurgados. O arquivo tem limite de 10 MB ou 10 mil registros.</p><button type="button" disabled={busy} onClick={() => void exportLeads()}>Baixar leads</button><label htmlFor="erase-leads-confirmation">Digite EXCLUIR para apagar todos os leads</label><input id="erase-leads-confirmation" value={eraseConfirmation} onChange={(event) => setEraseConfirmation(event.target.value)} /><button type="button" className="erase-button" disabled={busy || eraseConfirmation !== 'EXCLUIR'} onClick={() => void eraseLeads()}>Excluir todos os leads</button></div>}
   </div>;
 }

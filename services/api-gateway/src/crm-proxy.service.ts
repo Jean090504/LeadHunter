@@ -11,14 +11,14 @@ export class CrmProxy {
     if (!['http:', 'https:'].includes(this.baseUrl.protocol)) throw new Error('CRM_URL deve usar HTTP ou HTTPS');
   }
 
-  async forward(method: 'GET' | 'POST' | 'DELETE', organizationId: string, leadId: string | undefined, stage: boolean, query: { page?: string; stage?: string }, body: unknown, authorization: string | undefined, correlationId: string): Promise<ProxyResult> {
-    const path = `/api/v1/organizations/${organizationId}/leads${leadId ? `/${leadId}${stage ? '/stage' : ''}` : ''}`;
+  async forward(method: 'GET' | 'POST' | 'DELETE', organizationId: string, leadId: string | undefined, stage: boolean, query: { page?: string; stage?: string; after?: string }, body: unknown, authorization: string | undefined, correlationId: string, action?: 'export'): Promise<ProxyResult> {
+    const path = `/api/v1/organizations/${organizationId}/leads${action ? '/export' : leadId ? `/${leadId}${stage ? '/stage' : ''}` : ''}`;
     const url = new URL(path, this.baseUrl);
     if (method === 'GET') for (const [key, value] of Object.entries(query)) if (value !== undefined) url.searchParams.set(key, value);
     try {
       const response = await fetch(url, {
         method, headers: { 'content-type': 'application/json', 'x-correlation-id': correlationId, ...(authorization ? { authorization } : {}) },
-        body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined, signal: AbortSignal.timeout(10000),
+        body: method === 'POST' || (method === 'DELETE' && body !== undefined) ? JSON.stringify(body ?? {}) : undefined, signal: AbortSignal.timeout(10000),
       });
       return { status: response.status, body: await response.json() as unknown };
     } catch { throw new ServiceUnavailableException('Serviço de CRM indisponível'); }
