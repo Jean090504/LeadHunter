@@ -1,6 +1,6 @@
 # Status de implementação
 
-Atualizado em 2026-11-28.
+Atualizado em 2026-11-29.
 
 ## Concluído
 
@@ -43,7 +43,7 @@ Atualizado em 2026-11-28.
 
 ## Pendente
 
-- Descoberta automática por provedor autorizado, inteligência digital, recursos avançados do CRM (contatos, interações e propostas), automação e preparação operacional; completar gateway e interface para produção.
+- Descoberta automática por provedor autorizado, diagnóstico digital completo, propostas do CRM, automação e preparação operacional; completar gateway e interface para produção.
 - Definir contratos de eventos e integrações autorizadas quando os fluxos correspondentes forem implementados; detalhar os formatos de exportação de identidade por seção.
 - A avaliação inicial de OSM em `docs/integrations/openstreetmap.md` desaconselha instâncias públicas como fonte operacional do SaaS; escolher provedor contratado, instância própria ou importação autorizada.
 - Validar juridicamente fontes, termos, base legal e retenção antes de coletar dados reais.
@@ -349,3 +349,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: `scripts/local.ps1` compila, aplica migrations e inicia gateway, quatro serviços e interface em processos identificados; `status` consulta os seis endpoints e `stop` encerra apenas os PIDs registrados com o horário de início correspondente. O script exige URLs dos três bancos locais, segredos mínimos e portas livres. Logs ficam em `.local-run/`, ignorado pelo Git. O serviço digital recebeu endpoint de saúde próprio. O build dos serviços Prisma agora copia os clientes gerados para `dist`; os Dockerfiles de identidade, descoberta e CRM incluem o script de cópia. Não houve nova dependência, migration ou variável de ambiente.
 - Verificações: primeira inicialização encontrou ausência dos clientes Prisma em `dist` apesar do build aprovado; corrigida. Segunda execução iniciou os seis processos, e `status` retornou `pronto` em todos. Lint com 39 rotas OpenAPI, typecheck, build e 93 testes passaram com PostgreSQL local; as três bases não tinham migrations pendentes. O build manteve os avisos anteriores do Rollup sobre comentários em Zod.
 - Ambiente: Ollama 0.40.19 e Docker Desktop 4.100.1 foram instalados. O daemon Docker permanece indisponível porque WSL não está instalado; a tentativa de instalar `Microsoft.WSL` terminou em `0x80073d28`, exigindo administrador. A execução local usa PostgreSQL já instalado e não depende do Docker. O Compose e a inferência de IA ainda não foram validados neste incremento.
+
+## Incremento de orientação por IA local — 2026-11-29
+
+- Concluído: após a inspeção HTML autorizada, o serviço digital pode pedir ao Ollama `gemma3:4b` uma orientação curta sobre quatro indicadores booleanos. A opção `LOCAL_AI_ENABLED` é desligada por padrão e foi ativada apenas no `.env` local ignorado pelo Git. O prompt não leva HTML, URL, nome ou identificador da empresa. Saída JSON validada, limite de 120 tokens e 25 segundos; falha do modelo retorna `UNAVAILABLE` sem perder a inspeção objetiva. Interface, contrato OpenAPI, READMEs e ADR 0032 atualizados. Sem nova dependência npm, migration ou processo no Compose.
+- Verificações: lint com 39 rotas, typecheck, build e 95 testes passaram. Testes novos verificam payload restrito, resposta válida, falha do Ollama e ausência de HTML. Uma inferência real com `gemma3:4b` retornou `GENERATED` em aproximadamente 14 segundos para sinais de teste; essa resposta é apenas ensaio, não evidência de empresa. `qwen3:4b` foi avaliado antes, mas gerou texto de raciocínio truncado e a validação o rejeitou. Um build no Windows falhou enquanto os serviços usavam o cliente Prisma em `dist`; após `local.ps1 stop`, o build passou.
+- Limites: modelo e Ollama precisam estar instalados separadamente no host; a opção permanece desligada no Compose. A orientação pode conter erro ou omitir algum sinal e deve ser revisada. Não há diagnóstico completo, score de leads, orçamento distribuído nem publicação automática. Docker continua sem daemon até instalar WSL 2 como administrador.
