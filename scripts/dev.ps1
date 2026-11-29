@@ -1,6 +1,6 @@
 param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet('identity', 'gateway', 'discovery', 'web')]
+  [ValidateSet('identity', 'gateway', 'discovery', 'crm', 'web')]
   [string]$Service
 )
 
@@ -21,10 +21,12 @@ if (Test-Path -LiteralPath $environmentFile) {
 
 Set-Location -LiteralPath $root
 if ($Service -eq 'discovery') { $env:DATABASE_URL = $env:DISCOVERY_DATABASE_URL }
+if ($Service -eq 'crm') { $env:DATABASE_URL = $env:CRM_DATABASE_URL }
 $package = switch ($Service) {
   'identity' { '@leadhunter/identity-service' }
   'gateway' { '@leadhunter/api-gateway' }
   'discovery' { '@leadhunter/discovery-service' }
+  'crm' { '@leadhunter/crm-service' }
   'web' { '@leadhunter/web' }
 }
 corepack pnpm --filter $package dev

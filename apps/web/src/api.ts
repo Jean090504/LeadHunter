@@ -7,6 +7,9 @@ export interface SecurityActivity { id: string; sessionId: string; kind: 'LOGIN'
 export interface Company { id: string; name: string; city: string; state: string; segment: string; cnpj: string | null; externalId: string | null; website: string | null; sourceName: string; sourceUrl: string | null; importedAt: string; expiresAt: string }
 export interface CompanyInput { name: string; city: string; state: string; segment: string; cnpj?: string; externalId?: string; website?: string }
 export interface OsmCandidate { externalId: string; name: string; city: string; state: string; segment: string; website: string | null; sourceUrl: string; attribution: string; locationEvidence: string; locationSourceUrl: string | null; extractFile: string; processedAt: string; expiresAt: string }
+export type LeadStage = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'WON' | 'LOST';
+export interface Lead { id: string; name: string; city: string; state: string; segment: string; sourceName: string; stage: LeadStage; createdAt: string; updatedAt: string; expiresAt: string }
+export interface LeadInput { name: string; city: string; state: string; segment: string; sourceName: string; retentionDays: number }
 export type IdentityExportSection = 'profile' | 'memberships' | 'sessions' | 'security-events';
 export type DiscoveryExportSection = 'companies' | 'batches' | 'erasures';
 export interface ExportPage { items: Record<string, unknown>[]; nextCursor: string | null }
@@ -65,4 +68,8 @@ export const api = {
   },
   suppressCompany: (accessToken: string, organizationId: string, company: Company, retentionDays: number): Promise<{ deletedCompanies: number; expiresAt: string }> => request(`/organizations/${organizationId}/companies/suppressions`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(company.cnpj ? { cnpj: company.cnpj, retentionDays } : { sourceName: company.sourceName, externalId: company.externalId, retentionDays }) }),
   eraseCompanies: (accessToken: string, organizationId: string): Promise<{ deletedCompanies: number; deletedBatches: number }> => request(`/organizations/${organizationId}/companies`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ confirmOrganizationId: organizationId }) }),
+  leads: (accessToken: string, organizationId: string, page: number): Promise<{ items: Lead[]; page: number; total: number }> => request(`/organizations/${organizationId}/leads?page=${page}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
+  createLead: (accessToken: string, organizationId: string, input: LeadInput): Promise<Lead> => request(`/organizations/${organizationId}/leads`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(input) }),
+  setLeadStage: (accessToken: string, organizationId: string, leadId: string, stage: LeadStage): Promise<Lead> => request(`/organizations/${organizationId}/leads/${leadId}/stage`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ stage }) }),
+  removeLead: (accessToken: string, organizationId: string, leadId: string): Promise<{ deleted: boolean }> => request(`/organizations/${organizationId}/leads/${leadId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } }),
 };

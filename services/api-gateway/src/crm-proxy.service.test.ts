@@ -1,0 +1,24 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CrmProxy } from './crm-proxy.service';
+
+describe('CrmProxy', () => {
+  const previousUrl = process.env.CRM_URL;
+  afterEach(() => {
+    if (previousUrl === undefined) delete process.env.CRM_URL;
+    else process.env.CRM_URL = previousUrl;
+    vi.unstubAllGlobals();
+  });
+
+  it('encaminha criação e mudança de estágio com escopo e autorização', async () => {
+    process.env.CRM_URL = 'http://crm.internal:3003';
+    const fetchMock = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ id: 'lead-fixture' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const proxy = new CrmProxy();
+    await proxy.forward('POST', 'org-fixture', undefined, false, {}, { name: 'Loja fixture' }, 'Bearer token-fixture', 'req-1');
+    await proxy.forward('POST', 'org-fixture', 'lead-fixture', true, {}, { stage: 'CONTACTED' }, 'Bearer token-fixture', 'req-2');
+    expect((fetchMock.mock.calls[0]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads');
+    expect((fetchMock.mock.calls[1]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/lead-fixture/stage');
+    expect(fetchMock.mock.calls[1]?.[1].headers.authorization).toBe('Bearer token-fixture');
+    expect(fetchMock.mock.calls[1]?.[1].headers['x-correlation-id']).toBe('req-2');
+  });
+});

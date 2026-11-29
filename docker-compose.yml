@@ -92,6 +92,44 @@ services:
         condition: service_started
     restart: on-failure
     command: [sh, -c, 'set -e; while true; do node dist/retention.main.js; sleep 86400; done']
+  crm-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: leadhunter
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no ambiente}
+      POSTGRES_DB: crm
+    volumes:
+      - crm_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U leadhunter -d crm']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  crm:
+    build:
+      context: .
+      dockerfile: services/crm-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://leadhunter:${POSTGRES_PASSWORD}@crm-db:5432/crm?schema=public
+      IDENTITY_URL: http://identity:3001
+      CRM_PORT: 3003
+    depends_on:
+      crm-db:
+        condition: service_healthy
+      identity:
+        condition: service_started
+    command: [sh, -c, 'node_modules/.bin/prisma migrate deploy && node dist/main.js']
+  crm-retention:
+    build:
+      context: .
+      dockerfile: services/crm-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://leadhunter:${POSTGRES_PASSWORD}@crm-db:5432/crm?schema=public
+    depends_on:
+      crm:
+        condition: service_started
+    restart: on-failure
+    command: [sh, -c, 'set -e; while true; do node dist/retention.main.js; sleep 86400; done']
   gateway:
     build:
       context: .
@@ -99,12 +137,14 @@ services:
     environment:
       IDENTITY_URL: http://identity:3001
       DISCOVERY_URL: http://discovery:3002
+      CRM_URL: http://crm:3003
       JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no ambiente}
       WEB_ORIGIN: http://localhost:8080
       GATEWAY_PORT: 3000
     depends_on:
       - identity
       - discovery
+      - crm
   web:
     build:
       context: .
@@ -116,4 +156,5 @@ services:
 volumes:
   postgres_data:
   discovery_data:
+  crm_data:
   rabbitmq_data:

@@ -66,6 +66,9 @@ input:focus { border-color: #6978f5; box-shadow: 0 0 0 3px #6978f520; }
 .discovery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 26px; align-items: start; }
 .discovery-grid .export-panel { grid-column: 1 / -1; }
 .discovery-grid .csv-import-panel { grid-column: 1 / -1; min-height: 0; }
+.discovery-grid .lead-panel { grid-column: 1 / -1; min-height: 0; }
+.lead-panel form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 22px; }
+.lead-panel form > button, .lead-panel form > .check-label { grid-column: 1 / -1; }
 .export-panel { margin-top: 22px; }
 .export-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .export-actions button { border: 1px solid #dce2ed; border-radius: 8px; background: white; padding: 9px 12px; cursor: pointer; }
@@ -90,6 +93,7 @@ input:focus { border-color: #6978f5; box-shadow: 0 0 0 3px #6978f520; }
 .session-row small { color: #7b8597; font-size: 12px; }
 .session-row button { flex: none; border: 1px solid #dce2ed; border-radius: 8px; padding: 8px 12px; background: white; color: #34436b; }
 @media (max-width: 850px) { .discovery-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .lead-panel form { grid-template-columns: 1fr; } }
 .roadmap-note { display: flex; gap: 14px; margin-top: 26px; padding: 19px 22px; border: 1px solid #dfe6fc; border-radius: 13px; background: #eef2ff; color: #6172e4; }
 .roadmap-note div { display: grid; gap: 4px; }
 .roadmap-note strong { color: #34436b; font-size: 13px; }

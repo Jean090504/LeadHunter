@@ -30,13 +30,18 @@ jobs:
       - run: corepack pnpm install --frozen-lockfile
       - run: corepack pnpm --filter @leadhunter/identity-service db:generate
       - run: corepack pnpm --filter @leadhunter/discovery-service db:generate
+      - run: corepack pnpm --filter @leadhunter/crm-service db:generate
       - run: PGPASSWORD=ci-only-password psql -h localhost -U leadhunter -d identity_test -c 'CREATE DATABASE discovery_test'
+      - run: PGPASSWORD=ci-only-password psql -h localhost -U leadhunter -d identity_test -c 'CREATE DATABASE crm_test'
       - run: corepack pnpm --filter @leadhunter/identity-service exec prisma migrate deploy
         env:
           DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/identity_test
       - run: corepack pnpm --filter @leadhunter/discovery-service exec prisma migrate deploy
         env:
           DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/discovery_test
+      - run: corepack pnpm --filter @leadhunter/crm-service exec prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/crm_test
       - run: corepack pnpm typecheck
       - run: corepack pnpm lint
       - run: corepack pnpm build
@@ -44,12 +49,16 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/identity_test
           TEST_DISCOVERY_DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/discovery_test
+          TEST_CRM_DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/crm_test
       - run: corepack pnpm --filter @leadhunter/identity-service exec prisma validate
         env:
           DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/identity_test
       - run: corepack pnpm --filter @leadhunter/discovery-service exec prisma validate
         env:
           DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/discovery_test
+      - run: corepack pnpm --filter @leadhunter/crm-service exec prisma validate
+        env:
+          DATABASE_URL: postgresql://leadhunter:ci-only-password@localhost:5432/crm_test
 
   images:
     runs-on: ubuntu-latest
@@ -57,5 +66,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -f services/identity-service/Dockerfile -t leadhunter-identity:ci .
       - run: docker build -f services/discovery-service/Dockerfile -t leadhunter-discovery:ci .
+      - run: docker build -f services/crm-service/Dockerfile -t leadhunter-crm:ci .
       - run: docker build -f services/api-gateway/Dockerfile -t leadhunter-gateway:ci .
       - run: docker build -f apps/web/Dockerfile -t leadhunter-web:ci .

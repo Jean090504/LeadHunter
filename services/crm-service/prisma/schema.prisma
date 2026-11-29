@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LeadStage {
+  NEW
+  CONTACTED
+  QUALIFIED
+  WON
+  LOST
+}
+
+model Lead {
+  id           String    @id @default(uuid())
+  organizationId String
+  createdByUserId String
+  name         String
+  city         String
+  state        String
+  segment      String
+  sourceName   String
+  stage        LeadStage @default(NEW)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  expiresAt    DateTime
+
+  @@index([organizationId, createdAt, id])
+  @@index([organizationId, stage])
+  @@index([expiresAt])
+}
