@@ -50,8 +50,8 @@ Atualizado em 2026-11-29.
 
 ## Limitações e bloqueios externos
 
-- Docker Desktop e WSL 3.0.5.0 foram instalados em 2026-11-29. A ativação da Plataforma da Máquina Virtual e do componente WSL retornou `3010`, exigindo reinicialização antes de iniciar o daemon Docker. Corepack disponibilizou pnpm 12.23.0. PostgreSQL 17.12 está ativo localmente. Credenciais locais estão em `.env` e `.env.admin.local`, ignorados pelo Git.
-- `docker compose config --quiet` passou, mas o Compose completo depende da reinicialização do Windows e da validação do daemon Docker depois dela.
+- Docker Desktop e WSL 3.0.5.0 estão operacionais neste computador desde 2026-11-29. Após uma reinicialização completa do Windows, o daemon Docker e a distribuição `docker-desktop` no WSL 2 iniciaram. Corepack disponibilizou pnpm 12.23.0. PostgreSQL 17.12 também está ativo localmente. Credenciais locais estão em `.env` e `.env.admin.local`, ignorados pelo Git.
+- O Compose padrão foi construído e executado; a IA local do host continua desligada nos contêineres. Integrações externas e preparação para produção permanecem pendentes.
 - Não foram fornecidas credenciais externas; isso não impede a fundação, mas limita testes de integrações reais.
 - O repositório foi publicado no GitHub. Os PRs #1, #2 e #3 integraram a fundação, a retenção e a correção dos registros legados à `main`. A supressão foi integrada diretamente à `main` no commit de merge `4d4768f`.
 - O navegador integrado não esteve disponível nesta etapa para validar visualmente a nova tela; build da interface passou.
@@ -361,3 +361,10 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - O instalador WSL foi repetido com elevação confirmada pelo usuário e terminou com código `0`. `wsl --version` informa 3.0.5.0. A habilitação dos componentes `VirtualMachinePlatform` e `Microsoft-Windows-Subsystem-Linux` com privilégios de administrador terminou com código `3010`, que exige reinicialização.
 - `docker compose config --quiet` passou e os seis processos da execução local continuaram saudáveis. Lint, typecheck, build e 95 testes passaram novamente; as migrations de teste não tinham pendências. O daemon Docker ainda não responde, então imagens e contêineres não foram validados. Depois da reinicialização, conferir `wsl --status`, `docker version` e então executar o Compose completo.
 - As seções anteriores registram os bloqueios encontrados à época. Esta seção descreve o estado mais recente do computador.
+
+## Validação do Compose completo — 2026-11-29
+
+- Após a reinicialização completa do Windows, `wsl --status` deixou de apresentar erro de virtualização, `wsl --list --verbose` mostrou `docker-desktop` em execução no WSL 2 e `docker version` apresentou cliente e servidor 29.9.3.
+- `docker compose up --build -d` construiu as imagens e iniciou os 12 serviços do perfil padrão. Os três PostgreSQL ficaram saudáveis; identidade, descoberta e CRM aplicaram todas as migrations. O gateway e os quatro serviços responderam HTTP 200 nas rotas de saúde a partir da rede do Compose. A interface e seu arquivo JavaScript responderam HTTP 200 em `http://localhost:8080`; uma rota protegida sem token respondeu 401.
+- Não foram criadas empresas nem leads de teste no banco do Compose. Redis e RabbitMQ opcionais não foram ativados. A opção de IA local do host permanece desligada dentro dos contêineres. O smoke verifica inicialização e roteamento, não todos os fluxos comerciais nem a interface visual.
+- Após atualizar a documentação, lint, typecheck, build e 95 testes passaram no workspace local; as migrations dos bancos de teste não tinham pendências. O build manteve apenas os avisos anteriores do Rollup sobre comentários em Zod.
