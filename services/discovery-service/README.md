@@ -16,6 +16,8 @@ Para atualizar o catálogo interno a partir do PBF, configure `DATABASE_URL` par
 
 O comando `osm:catalog:import --input C:/dados/ro-candidatos.ndjson --state RO` continua disponível para arquivos preparados e revisados manualmente. Ele valida o arquivo inteiro, mas não consegue detectar se a extração anterior foi cortada por `--limit`; use `osm:catalog:refresh` para evitar essa substituição parcial. Registros vencem 30 dias após o processamento e são removidos pela rotina diária de retenção. A consulta HTTP ao catálogo permanece desativada por padrão até a revisão jurídica e operacional; candidatos não entram nos dados nem nas exportações dos clientes. Consulte [ADR 0016](../../docs/adr/0016-catalogo-osm-interno.md) e [ADR 0020](../../docs/adr/0020-atualizacao-segura-catalogo-osm.md).
 
+Para retirar um objeto OSM do catálogo e impedir que importações futuras da mesma UF o recoloquem, execute `corepack pnpm --filter @leadhunter/discovery-service osm:catalog:suppress --state RO --external-id node/123` com `DATABASE_URL` apontando para o banco de descoberta. O comando não expõe uma rota HTTP, guarda somente UF, ID OSM e data, e pode ser repetido sem criar duplicata. O ID precisa ser do tipo `node`, `way` ou `relation` seguido de número positivo. Confira a UF e o ID na fonte antes de executar: a supressão persiste após a expiração dos candidatos e não tem prazo automático. Veja [ADR 0021](../../docs/adr/0021-supressao-candidatos-osm.md).
+
 ## Contrato inicial
 
 O [OpenAPI de organizações e descoberta](../../docs/api/organizations.openapi.json) descreve as rotas do gateway. Os detalhes abaixo explicam os limites de importação e retenção.

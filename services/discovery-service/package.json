@@ -12,7 +12,8 @@
     "retention:run": "tsx src/retention.main.ts",
     "osm:extract": "tsx src/osm-extract.main.ts",
     "osm:catalog:import": "tsx src/osm-catalog.main.ts",
-    "osm:catalog:refresh": "tsx src/osm-catalog-refresh.main.ts"
+    "osm:catalog:refresh": "tsx src/osm-catalog-refresh.main.ts",
+    "osm:catalog:suppress": "tsx src/osm-catalog-suppress.main.ts"
   },
   "dependencies": {
     "@fastify/helmet": "^13.0.0",

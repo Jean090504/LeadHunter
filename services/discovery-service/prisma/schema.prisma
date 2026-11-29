@@ -93,3 +93,12 @@ model OsmCatalogCandidate {
   @@index([state, city, segment])
   @@index([expiresAt])
 }
+
+// IDs mínimos retirados pelo operador; uma atualização do PBF não pode recolocá-los.
+model OsmCatalogSuppression {
+  state      String
+  externalId String
+  createdAt  DateTime @default(now())
+
+  @@id([state, externalId])
+}

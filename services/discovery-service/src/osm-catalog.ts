@@ -4,13 +4,14 @@ import { PrismaService } from './prisma.service';
 
 export const MAX_CATALOG_BYTES = 10 * 1024 * 1024;
 const RETENTION_DAYS = 30;
+const OSM_ID_REGEX = /^(node|way|relation)\/[1-9]\d{0,15}$/;
 const IBGE_URL = 'https://servicodados.ibge.gov.br/api/v1/localidades/municipios?view=nivelado';
 const candidateSchema = z.strictObject({
   name: z.string().trim().min(2).max(160).regex(/^[^\x00-\x1f]+$/),
   city: z.string().trim().min(2).max(100).regex(/^[^\x00-\x1f]+$/),
   state: z.string().length(2).refine(isBrazilianState),
   segment: z.string().regex(/^(shop|office):[^\x00-\x1f]{1,93}$/).max(100),
-  externalId: z.string().regex(/^(node|way|relation)\/[1-9]\d{0,15}$/),
+  externalId: z.string().regex(OSM_ID_REGEX),
   website: z.string().max(500).optional(),
   sourceName: z.literal('OpenStreetMap'),
   sourceUrl: z.string().max(100),
@@ -68,15 +69,28 @@ export function parseOsmCatalog(bytes: Uint8Array, state: string, now = new Date
 export class OsmCatalogService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async suppress(state: string, externalId: string): Promise<{ deleted: number }> {
+    if (!isBrazilianState(state) || !OSM_ID_REGEX.test(externalId)) throw new Error('UF ou ID OSM inválido');
+    return this.prisma.$transaction(async (tx) => {
+      // A mesma trava da atualização impede que o objeto reapareça durante uma troca concorrente.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(16016, hashtext(${state})) IS NULL AS acquired`;
+      await tx.osmCatalogSuppression.upsert({ where: { state_externalId: { state, externalId } }, update: {}, create: { state, externalId } });
+      const deleted = await tx.osmCatalogCandidate.deleteMany({ where: { state, externalId } });
+      return { deleted: deleted.count };
+    }, { maxWait: 60_000, timeout: 60_000 });
+  }
+
   async replace(state: string, bytes: Uint8Array, now = new Date()): Promise<number> {
     const { candidates, expiresAt } = parseOsmCatalog(bytes, state, now);
-    await this.prisma.$transaction(async (tx) => {
+    const inserted = await this.prisma.$transaction(async (tx) => {
       // A troca por UF é atômica; um erro de banco preserva o catálogo anterior.
       // O bloqueio serializa duas importações da mesma UF mesmo quando ainda não há linhas a bloquear.
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(16016, hashtext(${state})) IS NULL AS acquired`;
+      const suppressed = new Set((await tx.osmCatalogSuppression.findMany({ where: { state }, select: { externalId: true } })).map((item) => item.externalId));
+      const allowed = candidates.filter((item) => !suppressed.has(item.externalId));
       await tx.osmCatalogCandidate.deleteMany({ where: { state } });
-      for (let index = 0; index < candidates.length; index += 500) {
-        await tx.osmCatalogCandidate.createMany({ data: candidates.slice(index, index + 500).map((item) => ({
+      for (let index = 0; index < allowed.length; index += 500) {
+        await tx.osmCatalogCandidate.createMany({ data: allowed.slice(index, index + 500).map((item) => ({
           externalId: item.externalId, name: item.name, city: item.city, state: item.state,
           segment: item.segment, website: item.website, sourceUrl: item.sourceUrl,
           attribution: item.attribution, locationEvidence: item.locationEvidence,
@@ -84,7 +98,8 @@ export class OsmCatalogService {
           processedAt: new Date(item.processedAt), expiresAt,
         })) });
       }
+      return allowed.length;
     }, { maxWait: 60_000, timeout: 60_000 });
-    return candidates.length;
+    return inserted;
   }
 }
