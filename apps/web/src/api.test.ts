@@ -54,10 +54,14 @@ describe('convites de organização', () => {
     const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
     session.set({ accessToken, refreshToken: 'refresh-fixture' });
     await api.createOrganizationInvitation(accessToken, 'org-fixture');
+    await api.organizationInvitations(accessToken, 'org-fixture', 2);
+    await api.revokeOrganizationInvitation(accessToken, 'org-fixture', 'invitation-fixture');
     await api.acceptOrganizationInvitation(accessToken, 'invitation-fixture');
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/org-fixture/invitations');
-    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/organizations/invitations/accept');
-    expect(JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)).toEqual({ token: 'invitation-fixture' });
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/organizations/org-fixture/invitations?page=2');
+    expect(fetchMock.mock.calls[2]?.[0]).toBe('/api/v1/organizations/org-fixture/invitations/invitation-fixture/revoke');
+    expect(fetchMock.mock.calls[3]?.[0]).toBe('/api/v1/organizations/invitations/accept');
+    expect(JSON.parse(fetchMock.mock.calls[3]?.[1].body as string)).toEqual({ token: 'invitation-fixture' });
   });
 });
 

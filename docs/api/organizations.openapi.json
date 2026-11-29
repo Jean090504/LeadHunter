@@ -95,12 +95,31 @@
       }
     },
     "/organizations/{organizationId}/invitations": {
+      "get": {
+        "summary": "Listar convites pendentes da organização para OWNER",
+        "description": "Lista ID e datas, sem código ou hash. Até 20 itens por página, em ordem decrescente de criação; resposta sem cache.",
+        "parameters": [{ "$ref": "#/components/parameters/OrganizationId" }, { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 10000 } }],
+        "responses": {
+          "200": { "description": "Convites pendentes.", "content": { "application/json": { "schema": { "type": "object", "required": ["items", "page", "total"], "properties": { "items": { "type": "array", "items": { "type": "object", "required": ["id", "createdAt", "expiresAt"], "properties": { "id": { "type": "string", "format": "uuid" }, "createdAt": { "type": "string", "format": "date-time" }, "expiresAt": { "type": "string", "format": "date-time" } } } }, "page": { "type": "integer" }, "total": { "type": "integer" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      },
       "post": {
         "summary": "Criar convite de uso único para membro",
         "description": "Apenas OWNER. O código em texto claro aparece somente na resposta e vence em 24 horas.",
         "parameters": [{ "$ref": "#/components/parameters/OrganizationId" }],
         "responses": {
           "201": { "description": "Convite criado; resposta sem cache.", "content": { "application/json": { "schema": { "type": "object", "required": ["token", "expiresAt"], "properties": { "token": { "type": "string", "minLength": 43, "maxLength": 43 }, "expiresAt": { "type": "string", "format": "date-time" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/organizations/{organizationId}/invitations/{invitationId}/revoke": {
+      "post": {
+        "summary": "Revogar convite pendente como OWNER",
+        "parameters": [{ "$ref": "#/components/parameters/OrganizationId" }, { "name": "invitationId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "201": { "description": "true apenas se um convite pendente da organização foi revogado.", "content": { "application/json": { "schema": { "type": "object", "required": ["revoked"], "properties": { "revoked": { "type": "boolean" } } } } } },
           "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "429": { "$ref": "#/components/responses/TooManyRequests" }
         }
       }

@@ -13,6 +13,7 @@ Além da importação individual, a interface aceita CSV UTF-8 com até 100 empr
 ## Arquitetura inicial
 
 O proprietário pode gerar na tela um convite de uso único para cada organização. O código vence em 24 horas e deve ser entregue pelo próprio proprietário a um colega que já tenha conta; a aceitação cria um vínculo `MEMBER`. Consulte o [ADR 0028](./docs/adr/0028-convites-organizacao.md) para os limites de segurança.
+Convites ainda pendentes podem ser listados e revogados pelo proprietário; veja o [ADR 0029](./docs/adr/0029-revogacao-convites.md).
 
 Os contratos OpenAPI de [autenticação](./docs/api/auth.openapi.json), [organizações e descoberta](./docs/api/organizations.openapi.json) e [CRM](./docs/api/crm.openapi.json) descrevem as rotas já expostas pelo gateway.
 

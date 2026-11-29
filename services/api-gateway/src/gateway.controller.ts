@@ -99,6 +99,24 @@ export class GatewayController {
     return this.send('POST', `/api/v1/organizations/${organizationId}/invitations`, {}, authorization, request, reply);
   }
 
+  @Get('organizations/:organizationId/invitations')
+  async listOrganizationInvitations(@Param('organizationId') organizationId: string, @Query('page') page: string | undefined, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+    if (page !== undefined && (typeof page !== 'string' || !/^[1-9]\d{0,4}$/.test(page) || Number(page) > 10000)) throw new BadRequestException('Página inválida');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    const path = `/api/v1/organizations/${organizationId}/invitations${page === undefined ? '' : `?${new URLSearchParams({ page })}`}`;
+    return this.send('GET', path, undefined, authorization, request, reply);
+  }
+
+  @Post('organizations/:organizationId/invitations/:invitationId/revoke')
+  async revokeOrganizationInvitation(@Param('organizationId') organizationId: string, @Param('invitationId') invitationId: string, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !/^[0-9a-f-]{36}$/i.test(invitationId)) throw new BadRequestException('Identificador inválido');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    return this.send('POST', `/api/v1/organizations/${organizationId}/invitations/${invitationId}/revoke`, {}, authorization, request, reply);
+  }
+
   @Post('organizations/invitations/accept')
   async acceptOrganizationInvitation(@Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     await this.identity.authorize(authorization);

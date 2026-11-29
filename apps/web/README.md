@@ -1,6 +1,7 @@
 # Interface web
 
 Na tela de organizações, o proprietário seleciona sua organização e gera um código de convite de uso único, válido por 24 horas. A pessoa convidada, já cadastrada, cola o código em **Entrar em uma organização**. O código aparece apenas na criação e deve ser compartilhado pelo proprietário por um canal de sua escolha.
+O proprietário também pode consultar e revogar convites ainda pendentes na mesma tela, sem recuperar o código já emitido.
 
 Aplicação React/Vite em português do Brasil. Oferece cadastro, login, logout, listagem e encerramento de sessões, consulta da própria atividade de segurança, organizações e importação manual de empresas por meio do gateway. A importação exige fonte declarada, confirmação de direitos e prazo de retenção; a listagem mostra origem, data, cidade, segmento e expiração e permite filtrar por nome, UF, cidade e segmento. O proprietário pode excluir e exportar os dados de descoberta da organização. Cada usuário pode baixar seus dados de identidade em JSON, por seção. Não apresenta empresas fictícias. Websites informados não são verificados.
 
