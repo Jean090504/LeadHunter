@@ -177,3 +177,17 @@ describe('filtro de estágio do CRM', () => {
     expect(all.searchParams.has('stage')).toBe(false);
   });
 });
+
+describe('responsável pelo lead', () => {
+  it('envia a escolha do próprio usuário sem aceitar ID arbitrário no corpo', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ assignedToUserId: 'user-fixture' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.setLeadAssignment(accessToken, 'organization-id', 'lead-id', true);
+    await api.leadAssignments(accessToken, 'organization-id', 'lead-id', 1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/organization-id/leads/lead-id/assignment');
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)).toEqual({ assignToMe: true });
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/organizations/organization-id/leads/lead-id/assignments?page=1');
+  });
+});
