@@ -136,3 +136,16 @@ describe('interações do CRM', () => {
     expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/organizations/organization-id/leads/lead-id/interactions?page=2');
   });
 });
+
+describe('motivo de perda do CRM', () => {
+  it('envia motivo apenas na transição para perdido', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ stage: 'LOST', lossReason: 'NO_BUDGET' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.setLeadStage(accessToken, 'organization-id', 'lead-id', 'LOST', 'NO_BUDGET');
+    await api.setLeadStage(accessToken, 'organization-id', 'lead-id', 'CONTACTED');
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)).toEqual({ stage: 'LOST', lossReason: 'NO_BUDGET' });
+    expect(JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)).toEqual({ stage: 'CONTACTED' });
+  });
+});

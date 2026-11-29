@@ -12,11 +12,15 @@ const leadInput = z.strictObject({
   sourceName: z.string().trim().min(2).max(120),
   retentionDays: z.number().int().min(1).max(365),
 });
-const stageInput = z.strictObject({ stage: z.enum(['NEW', 'CONTACTED', 'QUALIFIED', 'WON', 'LOST']) });
-const listInput = z.object({ page: z.coerce.number().int().min(1).max(1000).default(1), stage: stageInput.shape.stage.optional() });
-const leadSelect = { id: true, name: true, city: true, state: true, segment: true, sourceName: true, stage: true, createdAt: true, updatedAt: true, expiresAt: true } satisfies Prisma.LeadSelect;
+const leadStage = z.enum(['NEW', 'CONTACTED', 'QUALIFIED', 'WON', 'LOST']);
+const stageInput = z.strictObject({
+  stage: leadStage,
+  lossReason: z.enum(['NO_BUDGET', 'NO_INTEREST', 'NO_RESPONSE', 'TIMING', 'COMPETITOR', 'OTHER']).optional(),
+}).refine(({ stage, lossReason }) => stage === 'LOST' ? lossReason !== undefined : lossReason === undefined);
+const listInput = z.object({ page: z.coerce.number().int().min(1).max(1000).default(1), stage: leadStage.optional() });
+const leadSelect = { id: true, name: true, city: true, state: true, segment: true, sourceName: true, stage: true, lossReason: true, createdAt: true, updatedAt: true, expiresAt: true } satisfies Prisma.LeadSelect;
 type LeadView = Prisma.LeadGetPayload<{ select: typeof leadSelect }>;
-const stageEventSelect = { id: true, actorUserId: true, fromStage: true, toStage: true, createdAt: true } satisfies Prisma.LeadStageEventSelect;
+const stageEventSelect = { id: true, actorUserId: true, fromStage: true, toStage: true, lossReason: true, createdAt: true } satisfies Prisma.LeadStageEventSelect;
 type StageEventView = Prisma.LeadStageEventGetPayload<{ select: typeof stageEventSelect }>;
 
 @Controller('organizations/:organizationId/leads')
@@ -106,11 +110,14 @@ export class LeadController {
     return this.prisma.$transaction(async (tx) => {
       const current = await tx.lead.findFirst({ where: { id: leadId, organizationId: id, expiresAt: { gt: new Date() } }, select: leadSelect });
       if (!current) throw new NotFoundException('Lead não encontrado');
-      if (current.stage === parsed.data.stage) return current;
+      if (current.stage === parsed.data.stage) {
+        if (current.stage === 'LOST' && current.lossReason !== parsed.data.lossReason) throw new ConflictException('Motivo de perda já registrado; atualize a lista');
+        return current;
+      }
       // A condição no estágio evita registrar uma transição falsa quando duas pessoas alteram o lead ao mesmo tempo.
-      const updated = await tx.lead.updateMany({ where: { id: leadId, organizationId: id, stage: current.stage, expiresAt: { gt: new Date() } }, data: { stage: parsed.data.stage as LeadStage } });
+      const updated = await tx.lead.updateMany({ where: { id: leadId, organizationId: id, stage: current.stage, expiresAt: { gt: new Date() } }, data: { stage: parsed.data.stage as LeadStage, lossReason: parsed.data.lossReason ?? null } });
       if (!updated.count) throw new ConflictException('Estágio alterado por outra pessoa; atualize a lista');
-      await tx.leadStageEvent.create({ data: { organizationId: id, leadId, actorUserId: actor.userId, fromStage: current.stage, toStage: parsed.data.stage as LeadStage } });
+      await tx.leadStageEvent.create({ data: { organizationId: id, leadId, actorUserId: actor.userId, fromStage: current.stage, toStage: parsed.data.stage as LeadStage, lossReason: parsed.data.lossReason ?? null } });
       const lead = await tx.lead.findFirst({ where: { id: leadId, organizationId: id }, select: leadSelect });
       if (!lead) throw new NotFoundException('Lead não encontrado');
       return lead;

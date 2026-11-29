@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, Company, LeadInput, LeadStage } from './api';
+import { api, ApiError, Company, LeadInput, LeadStage, LossReason } from './api';
 import { collectExport, downloadExport } from './export';
 import { InteractionPanel } from './InteractionPanel';
 
 const stageLabels: Record<LeadStage, string> = { NEW: 'Novo', CONTACTED: 'Contatado', QUALIFIED: 'Qualificado', WON: 'Ganho', LOST: 'Perdido' };
 const stages = Object.keys(stageLabels) as LeadStage[];
+const lossReasonLabels: Record<LossReason, string> = { NO_BUDGET: 'Sem orçamento', NO_INTEREST: 'Sem interesse', NO_RESPONSE: 'Sem resposta', TIMING: 'Momento inadequado', COMPETITOR: 'Escolheu concorrente', OTHER: 'Outro motivo' };
 const empty: LeadInput = { name: '', city: '', state: '', segment: '', sourceName: '', retentionDays: 90 };
 function draftInput(company: Company): LeadInput {
   // O prazo sugerido não ultrapassa os dias completos restantes da fonte importada.
@@ -22,6 +23,7 @@ export function LeadPanel({ accessToken, organizationId, draft, canErase }: { ac
   const [eraseConfirmation, setEraseConfirmation] = useState('');
   const [historyLeadId, setHistoryLeadId] = useState<string | null>(null);
   const [historyPage, setHistoryPage] = useState(1);
+  const [lossReasons, setLossReasons] = useState<Record<string, LossReason | ''>>({});
   const queryClient = useQueryClient();
   const leads = useQuery({ queryKey: ['leads', organizationId, page], queryFn: () => api.leads(accessToken, organizationId, page) });
   const history = useQuery({ queryKey: ['lead-history', organizationId, historyLeadId, historyPage], queryFn: () => api.leadHistory(accessToken, organizationId, historyLeadId!, historyPage), enabled: historyLeadId !== null });
@@ -40,9 +42,12 @@ export function LeadPanel({ accessToken, organizationId, draft, canErase }: { ac
   }
 
   async function changeStage(leadId: string, stage: LeadStage): Promise<void> {
+    const lossReason = stage === 'LOST' ? lossReasons[leadId] : undefined;
+    if (stage === 'LOST' && !lossReason) { setMessage('Escolha o motivo de perda antes de marcar o lead como perdido.'); return; }
     setBusy(true); setMessage('');
     try {
-      await api.setLeadStage(accessToken, organizationId, leadId, stage);
+      await api.setLeadStage(accessToken, organizationId, leadId, stage, lossReason || undefined);
+      setLossReasons((current) => { const next = { ...current }; delete next[leadId]; return next; });
       await queryClient.invalidateQueries({ queryKey: ['leads', organizationId] });
       await queryClient.invalidateQueries({ queryKey: ['lead-history', organizationId, leadId] });
     } catch (error) { setMessage(error instanceof ApiError ? error.message : 'Falha ao atualizar estágio.'); }
@@ -90,7 +95,7 @@ export function LeadPanel({ accessToken, organizationId, draft, canErase }: { ac
     </form>
     {message && <div role="status" className="notice">{message}</div>}
     <h3>Pipeline</h3>{leads.isLoading && <p>Carregando...</p>}{leads.isError && <div role="alert" className="notice error">Falha ao carregar leads. <button type="button" onClick={() => void leads.refetch()}>Tentar novamente</button></div>}{leads.data?.total === 0 && <p className="muted">Nenhum lead registrado.</p>}
-    {leads.data?.items.map((lead) => <article className="company-row" key={lead.id}><strong>{lead.name}</strong><span>{lead.city}/{lead.state} · {lead.segment}</span><small>Fonte: {lead.sourceName} · Retenção até {new Date(lead.expiresAt).toLocaleDateString('pt-BR')}</small><label htmlFor={`lead-stage-${lead.id}`}>Estágio</label><select id={`lead-stage-${lead.id}`} value={lead.stage} disabled={busy} onChange={(event) => void changeStage(lead.id, event.target.value as LeadStage)}>{stages.map((stage) => <option key={stage} value={stage}>{stageLabels[stage]}</option>)}</select><button type="button" onClick={() => { setHistoryLeadId(historyLeadId === lead.id ? null : lead.id); setHistoryPage(1); }}>{historyLeadId === lead.id ? 'Ocultar histórico' : 'Ver histórico'}</button><button type="button" disabled={busy} onClick={() => void remove(lead.id)}>Excluir lead</button>{historyLeadId === lead.id && <div><h4>Histórico de estágios</h4>{history.isLoading && <p>Carregando...</p>}{history.isError && <p role="alert">Falha ao carregar histórico. <button type="button" onClick={() => void history.refetch()}>Tentar novamente</button></p>}{history.data?.total === 0 && <p>Nenhuma mudança de estágio.</p>}{history.data?.items.map((event) => <p key={event.id}>{new Date(event.createdAt).toLocaleString('pt-BR')}: {stageLabels[event.fromStage]} → {stageLabels[event.toStage]} · Usuário {event.actorUserId}</p>)}{history.data && history.data.total > 20 && <div className="pagination"><button disabled={historyPage === 1} onClick={() => setHistoryPage(historyPage - 1)}>Anterior</button><span>Página {historyPage}</span><button disabled={historyPage * 20 >= history.data.total} onClick={() => setHistoryPage(historyPage + 1)}>Próxima</button></div>}</div>}</article>)}
+    {leads.data?.items.map((lead) => <article className="company-row" key={lead.id}><strong>{lead.name}</strong><span>{lead.city}/{lead.state} · {lead.segment}</span><small>Fonte: {lead.sourceName} · Retenção até {new Date(lead.expiresAt).toLocaleDateString('pt-BR')}</small><label htmlFor={`lead-stage-${lead.id}`}>Estágio</label><select id={`lead-stage-${lead.id}`} value={lead.stage} disabled={busy} onChange={(event) => void changeStage(lead.id, event.target.value as LeadStage)}>{stages.map((stage) => <option key={stage} value={stage}>{stageLabels[stage]}</option>)}</select><label htmlFor={`lead-loss-reason-${lead.id}`}>Motivo se perdido</label><select id={`lead-loss-reason-${lead.id}`} value={lossReasons[lead.id] ?? lead.lossReason ?? ""} disabled={busy} onChange={(event) => setLossReasons({ ...lossReasons, [lead.id]: event.target.value as LossReason | "" })}><option value="">Selecione</option>{(Object.keys(lossReasonLabels) as LossReason[]).map((reason) => <option key={reason} value={reason}>{lossReasonLabels[reason]}</option>)}</select>{lead.stage === "LOST" && <small>Motivo atual: {lead.lossReason ? lossReasonLabels[lead.lossReason] : "não registrado"}</small>}<button type="button" onClick={() => { setHistoryLeadId(historyLeadId === lead.id ? null : lead.id); setHistoryPage(1); }}>{historyLeadId === lead.id ? 'Ocultar histórico' : 'Ver histórico'}</button><button type="button" disabled={busy} onClick={() => void remove(lead.id)}>Excluir lead</button>{historyLeadId === lead.id && <div><h4>Histórico de estágios</h4>{history.isLoading && <p>Carregando...</p>}{history.isError && <p role="alert">Falha ao carregar histórico. <button type="button" onClick={() => void history.refetch()}>Tentar novamente</button></p>}{history.data?.total === 0 && <p>Nenhuma mudança de estágio.</p>}{history.data?.items.map((event) => <p key={event.id}>{new Date(event.createdAt).toLocaleString('pt-BR')}: {stageLabels[event.fromStage]} → {stageLabels[event.toStage]}{event.lossReason && ` · ${lossReasonLabels[event.lossReason]}`} · Usuário {event.actorUserId}</p>)}{history.data && history.data.total > 20 && <div className="pagination"><button disabled={historyPage === 1} onClick={() => setHistoryPage(historyPage - 1)}>Anterior</button><span>Página {historyPage}</span><button disabled={historyPage * 20 >= history.data.total} onClick={() => setHistoryPage(historyPage + 1)}>Próxima</button></div>}</div>}</article>)}
     {historyLeadId && leads.data?.items.some((lead) => lead.id === historyLeadId) && <InteractionPanel key={historyLeadId} accessToken={accessToken} organizationId={organizationId} leadId={historyLeadId} />}
     {canErase && <button type="button" disabled={busy} onClick={() => void exportCrm('interactions')}>Baixar interações do CRM</button>}
     {leads.data && leads.data.total > 20 && <div className="pagination"><button disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button><span>Página {page}</span><button disabled={page * 20 >= leads.data.total} onClick={() => setPage(page + 1)}>Próxima</button></div>}
