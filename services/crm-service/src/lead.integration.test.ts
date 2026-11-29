@@ -47,4 +47,22 @@ describe.skipIf(!databaseUrl)('CRM no PostgreSQL', () => {
     expect((await controller.list(firstOrganization, `Bearer creator:${firstOrganization}`, {})).items).toHaveLength(0);
     await expect(controller.setStage(firstOrganization, lead.id, `Bearer creator:${firstOrganization}`, { stage: 'WON' })).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it('exporta por cursor e exclui todos os leads somente para o proprietário', async () => {
+    const first = await controller.create(firstOrganization, `Bearer creator:${firstOrganization}`, input);
+    const second = await controller.create(firstOrganization, `Bearer creator:${firstOrganization}`, { ...input, name: 'Segunda fixture' });
+    const other = await controller.create(secondOrganization, `Bearer creator:${secondOrganization}`, input);
+    await expect(controller.exportPage(firstOrganization, `Bearer member:${firstOrganization}`, {})).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(controller.erase(firstOrganization, `Bearer member:${firstOrganization}`, { confirmOrganizationId: firstOrganization })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(controller.erase(firstOrganization, `Bearer owner:${firstOrganization}`, { confirmOrganizationId: secondOrganization })).rejects.toThrow('Confirmação');
+    const exported = await controller.exportPage(firstOrganization, `Bearer owner:${firstOrganization}`, {});
+    expect(exported.items.map(({ id }) => id)).toEqual([first.id, second.id].sort());
+    expect(exported.items.every((item) => !('createdByUserId' in item))).toBe(true);
+    const after = await controller.exportPage(firstOrganization, `Bearer owner:${firstOrganization}`, { after: exported.items[0]?.id });
+    expect(after.items.map(({ id }) => id)).toEqual([exported.items[1]?.id]);
+    const totalBeforeErase = await prisma.lead.count({ where: { organizationId: firstOrganization } });
+    expect(await controller.erase(firstOrganization, `Bearer owner:${firstOrganization}`, { confirmOrganizationId: firstOrganization })).toEqual({ deletedLeads: totalBeforeErase });
+    expect((await controller.exportPage(firstOrganization, `Bearer owner:${firstOrganization}`, {})).items).toHaveLength(0);
+    expect((await controller.list(secondOrganization, `Bearer member:${secondOrganization}`, {})).items.some(({ id }) => id === other.id)).toBe(true);
+  });
 });

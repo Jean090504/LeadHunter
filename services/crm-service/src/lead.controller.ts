@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Headers, Inject, NotFoundException, Param, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Header, Headers, Inject, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { AccessService } from './access.service';
 import { LeadStage, Prisma } from './generated/client';
@@ -51,6 +51,32 @@ export class LeadController {
       this.prisma.lead.count({ where }),
     ]);
     return { items, page, total };
+  }
+
+  @Get('export')
+  @Header('Cache-Control', 'no-store')
+  async exportPage(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: LeadView[]; nextCursor: string | null }> {
+    const id = this.organizationId(organizationId);
+    const actor = await this.access.requireMembership(id, authorization);
+    if (actor.role !== 'OWNER') throw new ForbiddenException('Somente o proprietário pode exportar leads');
+    const parsed = z.strictObject({ after: z.uuid().optional() }).safeParse(query);
+    if (!parsed.success) throw new BadRequestException('Consulta de exportação inválida');
+    const rows = await this.prisma.lead.findMany({
+      where: { organizationId: id, expiresAt: { gt: new Date() }, ...(parsed.data.after ? { id: { gt: parsed.data.after } } : {}) },
+      select: leadSelect, orderBy: { id: 'asc' }, take: 101,
+    });
+    return { items: rows.slice(0, 100), nextCursor: rows.length > 100 ? rows[99]?.id ?? null : null };
+  }
+
+  @Delete()
+  async erase(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Body() body: unknown): Promise<{ deletedLeads: number }> {
+    const id = this.organizationId(organizationId);
+    const actor = await this.access.requireMembership(id, authorization);
+    if (actor.role !== 'OWNER') throw new ForbiddenException('Somente o proprietário pode excluir todos os leads');
+    const parsed = z.strictObject({ confirmOrganizationId: z.uuid() }).safeParse(body);
+    if (!parsed.success || parsed.data.confirmOrganizationId !== id) throw new BadRequestException('Confirmação da organização inválida');
+    const deleted = await this.prisma.lead.deleteMany({ where: { organizationId: id } });
+    return { deletedLeads: deleted.count };
   }
 
   @Post(':leadId/stage')

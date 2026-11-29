@@ -15,6 +15,18 @@ describe('CRM', () => {
     expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/organizations/org-fixture/leads/lead-fixture/stage');
     expect(JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)).toEqual({ stage: 'CONTACTED' });
   });
+
+  it('envia cursor de exportação e confirma a organização na exclusão total', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ items: [], nextCursor: null, deletedLeads: 0 }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.exportLeads(accessToken, 'org-fixture', 'cursor-fixture');
+    await api.eraseLeads(accessToken, 'org-fixture');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/org-fixture/leads/export?after=cursor-fixture');
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/organizations/org-fixture/leads');
+    expect(JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)).toEqual({ confirmOrganizationId: 'org-fixture' });
+  });
 });
 
 afterEach(() => { session.set(null); vi.unstubAllGlobals(); });
