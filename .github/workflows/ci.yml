@@ -67,5 +67,6 @@ jobs:
       - run: docker build -f services/identity-service/Dockerfile -t leadhunter-identity:ci .
       - run: docker build -f services/discovery-service/Dockerfile -t leadhunter-discovery:ci .
       - run: docker build -f services/crm-service/Dockerfile -t leadhunter-crm:ci .
+      - run: docker build -f services/digital-intelligence-service/Dockerfile -t leadhunter-digital:ci .
       - run: docker build -f services/api-gateway/Dockerfile -t leadhunter-gateway:ci .
       - run: docker build -f apps/web/Dockerfile -t leadhunter-web:ci .

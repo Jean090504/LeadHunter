@@ -1,0 +1,31 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "LeadHunter AI — inspeção inicial de websites", "version": "0.1.0", "description": "Consulta leve e transitória da raiz HTTPS de um site informado pelo usuário. Não confirma associação com a empresa." },
+  "servers": [{ "url": "/api/v1" }],
+  "security": [{ "bearerAuth": [] }],
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" } },
+    "schemas": {
+      "Inspection": {
+        "type": "object", "required": ["url", "inspectedAt", "availability", "reason", "httpStatus", "responseMs", "evidence"],
+        "properties": {
+          "url": { "type": "string", "format": "uri" }, "inspectedAt": { "type": "string", "format": "date-time" },
+          "availability": { "type": "string", "enum": ["REACHABLE", "INCONCLUSIVE"] },
+          "reason": { "type": "string", "enum": ["HTML", "HTTP_STATUS", "NON_HTML", "TOO_LARGE", "NETWORK_ERROR"] },
+          "httpStatus": { "type": ["integer", "null"] }, "responseMs": { "type": ["integer", "null"] },
+          "evidence": { "type": ["object", "null"], "properties": { "title": { "type": "boolean" }, "description": { "type": "boolean" }, "viewport": { "type": "boolean" }, "canonical": { "type": "boolean" } } }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/organizations/{organizationId}/websites/inspect": {
+      "post": {
+        "summary": "Inspecionar página inicial HTTPS de site informado",
+        "parameters": [{ "name": "organizationId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["website", "confirmed"], "additionalProperties": false, "properties": { "website": { "type": "string", "format": "uri", "maxLength": 500 }, "confirmed": { "const": true } } } } } },
+        "responses": { "201": { "description": "Resultado transitório, sem cache.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Inspection" } } } }, "400": { "description": "Entrada ou domínio recusado." }, "401": { "description": "Sessão inválida." }, "403": { "description": "Sem acesso à organização." }, "429": { "description": "Limite de requisições." }, "503": { "description": "Serviço de identidade ou digital indisponível." } }
+      }
+    }
+  }
+}

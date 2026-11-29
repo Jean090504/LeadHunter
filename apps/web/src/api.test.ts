@@ -65,6 +65,18 @@ describe('convites de organização', () => {
   });
 });
 
+describe('inspeção digital', () => {
+  it('envia site informado e confirmação explícita à organização', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ availability: 'INCONCLUSIVE' }), { status: 201 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.inspectWebsite(accessToken, 'org-fixture', 'https://loja.example.com');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/org-fixture/websites/inspect');
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)).toEqual({ website: 'https://loja.example.com', confirmed: true });
+  });
+});
+
 afterEach(() => { session.set(null); vi.unstubAllGlobals(); });
 
 describe('requisições autenticadas', () => {

@@ -1,6 +1,6 @@
 param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet('identity', 'gateway', 'discovery', 'crm', 'web')]
+  [ValidateSet('identity', 'gateway', 'discovery', 'crm', 'digital', 'web')]
   [string]$Service
 )
 
@@ -27,6 +27,7 @@ $package = switch ($Service) {
   'gateway' { '@leadhunter/api-gateway' }
   'discovery' { '@leadhunter/discovery-service' }
   'crm' { '@leadhunter/crm-service' }
+  'digital' { '@leadhunter/digital-intelligence-service' }
   'web' { '@leadhunter/web' }
 }
 corepack pnpm --filter $package dev
