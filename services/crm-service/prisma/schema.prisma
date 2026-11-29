@@ -16,6 +16,13 @@ enum LeadStage {
   LOST
 }
 
+enum InteractionKind {
+  CALL
+  EMAIL
+  MEETING
+  OTHER
+}
+
 model Lead {
   id           String    @id @default(uuid())
   organizationId String
@@ -30,10 +37,25 @@ model Lead {
   updatedAt    DateTime  @updatedAt
   expiresAt    DateTime
   stageEvents  LeadStageEvent[]
+  interactions LeadInteraction[]
 
   @@index([organizationId, createdAt, id])
   @@index([organizationId, stage])
   @@index([expiresAt])
+}
+
+model LeadInteraction {
+  id             String          @id @default(uuid())
+  organizationId String
+  leadId         String
+  actorUserId    String
+  kind           InteractionKind
+  summary        String
+  occurredAt     DateTime
+  createdAt      DateTime        @default(now())
+  lead           Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, leadId, occurredAt, id])
 }
 
 model LeadStageEvent {

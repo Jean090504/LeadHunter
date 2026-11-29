@@ -11,6 +11,8 @@ export type LeadStage = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'WON' | 'LOST';
 export interface Lead { id: string; name: string; city: string; state: string; segment: string; sourceName: string; stage: LeadStage; createdAt: string; updatedAt: string; expiresAt: string }
 export interface LeadInput { name: string; city: string; state: string; segment: string; sourceName: string; retentionDays: number }
 export interface LeadStageEvent { id: string; actorUserId: string; fromStage: LeadStage; toStage: LeadStage; createdAt: string }
+export type InteractionKind = 'CALL' | 'EMAIL' | 'MEETING' | 'OTHER';
+export interface LeadInteraction { id: string; actorUserId: string; kind: InteractionKind; summary: string; occurredAt: string; createdAt: string }
 export type IdentityExportSection = 'profile' | 'memberships' | 'sessions' | 'security-events';
 export type DiscoveryExportSection = 'companies' | 'batches' | 'erasures';
 export interface ExportPage { items: Record<string, unknown>[]; nextCursor: string | null }
@@ -73,8 +75,12 @@ export const api = {
   createLead: (accessToken: string, organizationId: string, input: LeadInput): Promise<Lead> => request(`/organizations/${organizationId}/leads`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(input) }),
   setLeadStage: (accessToken: string, organizationId: string, leadId: string, stage: LeadStage): Promise<Lead> => request(`/organizations/${organizationId}/leads/${leadId}/stage`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ stage }) }),
   leadHistory: (accessToken: string, organizationId: string, leadId: string, page: number): Promise<{ items: LeadStageEvent[]; page: number; total: number }> => request(`/organizations/${organizationId}/leads/${leadId}/history?page=${page}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
+  leadInteractions: (accessToken: string, organizationId: string, leadId: string, page: number): Promise<{ items: LeadInteraction[]; page: number; total: number }> => request(`/organizations/${organizationId}/leads/${leadId}/interactions?page=${page}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
+  createLeadInteraction: (accessToken: string, organizationId: string, leadId: string, kind: InteractionKind, summary: string, occurredAt: string): Promise<LeadInteraction> => request(`/organizations/${organizationId}/leads/${leadId}/interactions`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ kind, summary, occurredAt }) }),
+  removeLeadInteraction: (accessToken: string, organizationId: string, leadId: string, interactionId: string): Promise<{ deleted: boolean }> => request(`/organizations/${organizationId}/leads/${leadId}/interactions/${interactionId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } }),
   removeLead: (accessToken: string, organizationId: string, leadId: string): Promise<{ deleted: boolean }> => request(`/organizations/${organizationId}/leads/${leadId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } }),
   exportLeads: (accessToken: string, organizationId: string, after?: string): Promise<ExportPage> => request(`/organizations/${organizationId}/leads/export${after ? `?${new URLSearchParams({ after })}` : ''}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
   exportLeadHistory: (accessToken: string, organizationId: string, after?: string): Promise<ExportPage> => request(`/organizations/${organizationId}/leads/export/history${after ? `?${new URLSearchParams({ after })}` : ''}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
+  exportLeadInteractions: (accessToken: string, organizationId: string, after?: string): Promise<ExportPage> => request(`/organizations/${organizationId}/leads/export/interactions${after ? `?${new URLSearchParams({ after })}` : ''}`, { cache: 'no-store', headers: { Authorization: `Bearer ${accessToken}` } }),
   eraseLeads: (accessToken: string, organizationId: string): Promise<{ deletedLeads: number }> => request(`/organizations/${organizationId}/leads`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({ confirmOrganizationId: organizationId }) }),
 };

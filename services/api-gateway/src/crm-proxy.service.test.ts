@@ -51,4 +51,17 @@ describe('CrmProxy', () => {
     await new CrmProxy().forward('GET', 'org-fixture', undefined, false, { after: 'cursor-fixture' }, undefined, 'Bearer token-fixture', 'req-4', 'export-history');
     expect((fetchMock.mock.calls[0]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/export/history');
   });
+
+  it('encaminha interações e exportação ao caminho correto', async () => {
+    process.env.CRM_URL = 'http://crm.internal:3003';
+    const fetchMock = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ items: [] }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const proxy = new CrmProxy();
+    await proxy.forward('POST', 'org-fixture', 'lead-fixture', false, {}, { kind: 'CALL' }, 'Bearer token', 'req-5', 'interactions');
+    await proxy.forward('DELETE', 'org-fixture', 'lead-fixture', false, {}, undefined, 'Bearer token', 'req-6', 'interactions', 'interaction-fixture');
+    await proxy.forward('GET', 'org-fixture', undefined, false, {}, undefined, 'Bearer token', 'req-7', 'export-interactions');
+    expect((fetchMock.mock.calls[0]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/lead-fixture/interactions');
+    expect((fetchMock.mock.calls[1]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/lead-fixture/interactions/interaction-fixture');
+    expect((fetchMock.mock.calls[2]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/export/interactions');
+  });
 });
