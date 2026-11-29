@@ -10,6 +10,7 @@ COPY services/api-gateway/package.json services/api-gateway/package.json
 COPY apps/web/package.json apps/web/package.json
 RUN corepack pnpm install --frozen-lockfile
 COPY services/discovery-service services/discovery-service
+COPY scripts/copy-prisma-client.mjs scripts/copy-prisma-client.mjs
 RUN corepack pnpm --filter @leadhunter/discovery-service db:generate && corepack pnpm --filter @leadhunter/discovery-service build
 
 FROM node:24-alpine
