@@ -75,6 +75,19 @@ describe.skipIf(!databaseUrl)('importação com PostgreSQL real', () => {
     }
   });
 
+  it('entrega website mínimo apenas da empresa ativa da própria organização', async () => {
+    const organizationId = crypto.randomUUID();
+    const otherOrganizationId = crypto.randomUUID();
+    const active = await prisma.company.create({ data: { organizationId, name: 'Empresa fixture de inspeção', city: 'Recife', state: 'PE', segment: 'Serviços', sourceName: 'Fonte fixture', externalId: 'inspection-fixture', website: 'https://example.org', expiresAt: new Date(Date.now() + 60_000) } });
+    const expired = await prisma.company.create({ data: { organizationId, name: 'Empresa fixture vencida', city: 'Recife', state: 'PE', segment: 'Serviços', sourceName: 'Fonte fixture', externalId: 'expired-inspection-fixture', website: 'https://example.org', expiresAt: new Date(Date.now() - 60_000) } });
+    try {
+      await expect(controller.websiteForInspection(organizationId, active.id, `Bearer ${organizationId}`)).resolves.toMatchObject({ id: active.id, website: 'https://example.org' });
+      await expect(controller.websiteForInspection(otherOrganizationId, active.id, `Bearer ${otherOrganizationId}`)).rejects.toThrow('Empresa não encontrada');
+      await expect(controller.websiteForInspection(organizationId, expired.id, `Bearer ${organizationId}`)).rejects.toThrow('Empresa não encontrada');
+      await expect(controller.websiteForInspection(organizationId, active.id, `Bearer ${otherOrganizationId}`)).rejects.toBeInstanceOf(ForbiddenException);
+    } finally { await prisma.company.deleteMany({ where: { id: { in: [active.id, expired.id] } } }); }
+  });
+
   it('normaliza CNPJ alfanumérico na importação, deduplicação e supressão', async () => {
     const organizationId = crypto.randomUUID();
     const alphanumeric = { ...company, cnpj: '12abc34501de35', externalId: undefined };

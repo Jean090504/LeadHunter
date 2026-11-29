@@ -1,5 +1,7 @@
 # Serviço de descoberta
 
+O serviço digital consulta internamente `GET /api/v1/organizations/:organizationId/companies/:companyId` com Bearer token. A rota devolve apenas ID, website informado e vencimento de empresa ativa da organização; empresa ausente, vencida ou de outra organização retorna 404. Ela não é exposta pelo gateway público.
+
 Importa empresas fornecidas por usuários com fonte e direitos de uso declarados. Nenhuma busca externa ou verificação de website é realizada.
 
 ## Candidatos OpenStreetMap em extrato local

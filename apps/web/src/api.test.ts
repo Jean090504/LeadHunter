@@ -71,9 +71,9 @@ describe('inspeção digital', () => {
     vi.stubGlobal('fetch', fetchMock);
     const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
     session.set({ accessToken, refreshToken: 'refresh-fixture' });
-    await api.inspectWebsite(accessToken, 'org-fixture', 'https://loja.example.com');
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/org-fixture/websites/inspect');
-    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)).toEqual({ website: 'https://loja.example.com', confirmed: true });
+    await api.inspectWebsite(accessToken, 'org-fixture', 'company-fixture');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/org-fixture/companies/company-fixture/website-inspections');
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)).toEqual({ confirmed: true });
   });
 });
 

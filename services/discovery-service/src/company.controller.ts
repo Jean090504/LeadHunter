@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Headers, Inject, Param, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Headers, Inject, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { Prisma } from './generated/client';
 import { z } from 'zod';
@@ -123,6 +123,16 @@ export class CompanyController {
       this.prisma.company.count({ where }),
     ]);
     return { items, page, total };
+  }
+
+  // Contrato interno mínimo para a inspeção digital; não revela os demais dados cadastrais.
+  @Get(':companyId')
+  async websiteForInspection(@Param('organizationId') organizationId: string, @Param('companyId') companyId: string, @Headers('authorization') authorization: string | undefined): Promise<{ id: string; website: string | null; expiresAt: Date }> {
+    if (!z.uuid().safeParse(organizationId).success || !z.uuid().safeParse(companyId).success) throw new BadRequestException('Identificador inválido');
+    await this.access.requireMembership(organizationId, authorization);
+    const company = await this.prisma.company.findFirst({ where: { id: companyId, organizationId, expiresAt: { gt: new Date() } }, select: { id: true, website: true, expiresAt: true } });
+    if (!company) throw new NotFoundException('Empresa não encontrada');
+    return company;
   }
 
   @Delete()

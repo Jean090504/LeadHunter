@@ -9,12 +9,12 @@ import { DigitalProxy } from './digital-proxy.service';
 export class GatewayController {
   constructor(@Inject(IdentityProxy) private readonly identity: IdentityProxy, @Inject(DiscoveryProxy) private readonly discovery: DiscoveryProxy, @Inject(CrmProxy) private readonly crm: CrmProxy, @Inject(DigitalProxy) private readonly digital: DigitalProxy) {}
 
-  @Post('organizations/:organizationId/websites/inspect')
-  async inspectWebsite(@Param('organizationId') organizationId: string, @Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
-    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+  @Post('organizations/:organizationId/companies/:companyId/website-inspections')
+  async inspectWebsite(@Param('organizationId') organizationId: string, @Param('companyId') companyId: string, @Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !/^[0-9a-f-]{36}$/i.test(companyId)) throw new BadRequestException('Identificador inválido');
     await this.identity.authorize(authorization);
     reply.header('Cache-Control', 'no-store');
-    const result = await this.digital.inspect(organizationId, body, authorization, request.id);
+    const result = await this.digital.inspect(organizationId, companyId, body, authorization, request.id);
     reply.code(result.status).send(result.body);
   }
 
