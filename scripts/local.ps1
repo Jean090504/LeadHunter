@@ -57,7 +57,14 @@ if ($Action -eq 'status') {
   exit 1
 }
 
-if (Test-Path -LiteralPath $stateFile) { throw 'Há uma instância gerenciada registrada. Use status ou stop antes de iniciar outra.' }
+if (Test-Path -LiteralPath $stateFile) {
+  $state = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
+  $active = @($state.processes | Where-Object { Get-ManagedProcess $_ })
+  if ($active.Count -gt 0) { throw 'Há uma instância gerenciada em execução. Use status ou stop antes de iniciar outra.' }
+  # Após reiniciar o Windows, os PIDs registrados deixam de representar processos gerenciados.
+  Remove-Item -LiteralPath $stateFile
+  Write-Output 'Registro da instância anterior removido.'
+}
 $environmentFile = Join-Path $root '.env'
 if (-not (Test-Path -LiteralPath $environmentFile)) { throw 'Crie .env na raiz a partir de .env.example.' }
 Get-Content -LiteralPath $environmentFile | ForEach-Object {
