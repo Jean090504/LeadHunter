@@ -91,6 +91,21 @@ export class GatewayController {
     return this.send('POST', '/api/v1/organizations', body, authorization, request, reply);
   }
 
+  @Post('organizations/:organizationId/invitations')
+  async createOrganizationInvitation(@Param('organizationId') organizationId: string, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    return this.send('POST', `/api/v1/organizations/${organizationId}/invitations`, {}, authorization, request, reply);
+  }
+
+  @Post('organizations/invitations/accept')
+  async acceptOrganizationInvitation(@Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    return this.send('POST', '/api/v1/organizations/invitations/accept', body, authorization, request, reply);
+  }
+
   @Get('organizations/:organizationId/companies')
   async listCompanies(@Param('organizationId') organizationId: string, @Query() query: { name?: string; city?: string; state?: string; segment?: string; page?: string }, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
     if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');

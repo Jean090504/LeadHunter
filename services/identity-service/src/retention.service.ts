@@ -6,7 +6,7 @@ const SECURITY_EVENT_RETENTION_DAYS = 90;
 export class RetentionService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async purge(now: Date): Promise<{ deletedSessions: number; deletedSecurityEvents: number }> {
+  async purge(now: Date): Promise<{ deletedSessions: number; deletedSecurityEvents: number; deletedInvitations: number }> {
     let deletedSessions = 0;
     while (true) {
       const sessions = await this.prisma.session.findMany({
@@ -29,6 +29,13 @@ export class RetentionService {
       deletedSecurityEvents += (await this.prisma.securityEvent.deleteMany({ where: { id: { in: events.map((event) => event.id) }, createdAt: { lte: cutoff } } })).count;
       if (events.length < BATCH_SIZE) break;
     }
-    return { deletedSessions, deletedSecurityEvents };
+    let deletedInvitations = 0;
+    while (true) {
+      const invitations = await this.prisma.organizationInvitation.findMany({ where: { expiresAt: { lte: now } }, select: { id: true }, orderBy: [{ expiresAt: 'asc' }, { id: 'asc' }], take: BATCH_SIZE });
+      if (!invitations.length) break;
+      deletedInvitations += (await this.prisma.organizationInvitation.deleteMany({ where: { id: { in: invitations.map((invitation) => invitation.id) }, expiresAt: { lte: now } } })).count;
+      if (invitations.length < BATCH_SIZE) break;
+    }
+    return { deletedSessions, deletedSecurityEvents, deletedInvitations };
   }
 }

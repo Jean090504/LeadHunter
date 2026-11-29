@@ -62,6 +62,22 @@ model Organization {
   name        String
   createdAt   DateTime     @default(now())
   memberships Membership[]
+  invitations OrganizationInvitation[]
+}
+
+model OrganizationInvitation {
+  id             String       @id @default(uuid())
+  organizationId String
+  tokenHash      String       @unique
+  createdById    String
+  createdAt      DateTime     @default(now())
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  acceptedById   String?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, expiresAt])
+  @@index([expiresAt])
 }
 
 model Membership {

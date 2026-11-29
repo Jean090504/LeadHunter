@@ -94,6 +94,28 @@
         }
       }
     },
+    "/organizations/{organizationId}/invitations": {
+      "post": {
+        "summary": "Criar convite de uso único para membro",
+        "description": "Apenas OWNER. O código em texto claro aparece somente na resposta e vence em 24 horas.",
+        "parameters": [{ "$ref": "#/components/parameters/OrganizationId" }],
+        "responses": {
+          "201": { "description": "Convite criado; resposta sem cache.", "content": { "application/json": { "schema": { "type": "object", "required": ["token", "expiresAt"], "properties": { "token": { "type": "string", "minLength": 43, "maxLength": 43 }, "expiresAt": { "type": "string", "format": "date-time" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/organizations/invitations/accept": {
+      "post": {
+        "summary": "Aceitar convite como MEMBER",
+        "description": "Exige conta autenticada. Consome o código na mesma transação que cria o vínculo.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["token"], "additionalProperties": false, "properties": { "token": { "type": "string", "minLength": 43, "maxLength": 43 } } } } } },
+        "responses": {
+          "201": { "description": "Vínculo criado.", "content": { "application/json": { "schema": { "type": "object", "required": ["organizationId"], "properties": { "organizationId": { "type": "string", "format": "uuid" } } } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "409": { "description": "Conta já participa da organização." }, "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
     "/organizations/{organizationId}/companies": {
       "get": {
         "summary": "Listar empresas ativas da organização", "parameters": [

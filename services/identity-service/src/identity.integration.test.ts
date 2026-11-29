@@ -41,6 +41,32 @@ integration('Identity integration with PostgreSQL', () => {
     }
   });
 
+  it('aceita convite uma vez, limita criação ao proprietário e remove convite vencido', async () => {
+    const suffix = crypto.randomUUID();
+    const owner = await auth.register(`invite-owner-${suffix}@example.test`, 'integration-password-123');
+    const member = await auth.register(`invite-member-${suffix}@example.test`, 'integration-password-123');
+    const outsider = await auth.register(`invite-outsider-${suffix}@example.test`, 'integration-password-123');
+    createdUserIds.push(owner.id, member.id, outsider.id);
+    const ownerToken = (await auth.login(owner.email, 'integration-password-123')).accessToken;
+    const memberToken = (await auth.login(member.email, 'integration-password-123')).accessToken;
+    const outsiderToken = (await auth.login(outsider.email, 'integration-password-123')).accessToken;
+    const organization = await organizations.create(`Bearer ${ownerToken}`, { name: 'Organização fixture de convites' });
+    createdOrganizationIds.push(organization.id);
+    await expect(organizations.createInvitation(`Bearer ${memberToken}`, organization.id)).rejects.toThrow('Apenas o proprietário');
+    const invitation = await organizations.createInvitation(`Bearer ${ownerToken}`, organization.id);
+    expect(invitation.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(await prisma.organizationInvitation.count({ where: { organizationId: organization.id, tokenHash: invitation.token } })).toBe(0);
+    expect(await organizations.acceptInvitation(`Bearer ${memberToken}`, { token: invitation.token })).toEqual({ organizationId: organization.id });
+    expect(await organizations.access(`Bearer ${memberToken}`, organization.id)).toEqual({ role: 'MEMBER', userId: member.id });
+    await expect(organizations.acceptInvitation(`Bearer ${outsiderToken}`, { token: invitation.token })).rejects.toThrow('Convite inválido');
+    const expiring = await organizations.createInvitation(`Bearer ${ownerToken}`, organization.id);
+    await prisma.organizationInvitation.updateMany({ where: { organizationId: organization.id, acceptedAt: null }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    await expect(organizations.acceptInvitation(`Bearer ${outsiderToken}`, { token: expiring.token })).rejects.toThrow('Convite inválido');
+    const purged = await new RetentionService(prisma).purge(new Date());
+    expect(purged.deletedInvitations).toBeGreaterThanOrEqual(1);
+    expect(await prisma.organizationInvitation.count({ where: { organizationId: organization.id } })).toBe(1);
+  });
+
   it('isola organizações e revoga a família ao reutilizar refresh token', async () => {
     const suffix = crypto.randomUUID();
     const first = await auth.register(`first-${suffix}@example.test`, 'integration-password-123');
@@ -124,13 +150,13 @@ integration('Identity integration with PostgreSQL', () => {
     })) });
     const now = new Date();
     await prisma.securityEvent.create({ data: { userId: user.id, sessionId: expired.id, kind: 'LOGOUT', createdAt: new Date(now.getTime() - 91 * 24 * 60 * 60 * 1000) } });
-    expect(await new RetentionService(prisma).purge(now)).toEqual({ deletedSessions: 501, deletedSecurityEvents: 1 });
+    expect(await new RetentionService(prisma).purge(now)).toEqual({ deletedSessions: 501, deletedSecurityEvents: 1, deletedInvitations: 0 });
     expect(await prisma.session.findUnique({ where: { id: expired.id } })).toBeNull();
     expect(await prisma.session.count({ where: { userId: user.id } })).toBe(2);
     await expect(auth.verifyAccessToken(`Bearer ${activeTokens.accessToken}`)).resolves.toMatchObject({ userId: user.id });
     await expect(auth.refresh(revokedTokens.refreshToken)).rejects.toThrow('Sessão inválida');
     await expect(auth.verifyAccessToken(`Bearer ${activeTokens.accessToken}`)).resolves.toMatchObject({ userId: user.id });
-    expect(await new RetentionService(prisma).purge(now)).toEqual({ deletedSessions: 0, deletedSecurityEvents: 0 });
+    expect(await new RetentionService(prisma).purge(now)).toEqual({ deletedSessions: 0, deletedSecurityEvents: 0, deletedInvitations: 0 });
   });
 
   it('mantém o contrato HTTP de sessões e bloqueia acesso após revogação', async () => {
