@@ -95,4 +95,26 @@ describe.skipIf(!databaseUrl)('CRM no PostgreSQL', () => {
     expect(events.map((item) => item.lossReason)).toContain('NO_BUDGET');
     await expect(controller.setStage(secondOrganization, lead.id, `Bearer member:${secondOrganization}`, { stage: 'LOST', lossReason: 'OTHER' })).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it('agrega somente leads ativos da organização por estágio e motivo atual', async () => {
+    const fresh = crypto.randomUUID();
+    const other = crypto.randomUUID();
+    try {
+      const won = await controller.create(fresh, `Bearer creator:${fresh}`, input);
+      const lost = await controller.create(fresh, `Bearer creator:${fresh}`, input);
+      const expired = await controller.create(fresh, `Bearer creator:${fresh}`, input);
+      await controller.setStage(fresh, won.id, `Bearer creator:${fresh}`, { stage: 'WON' });
+      await controller.setStage(fresh, lost.id, `Bearer creator:${fresh}`, { stage: 'LOST', lossReason: 'NO_BUDGET' });
+      await prisma.lead.update({ where: { id: expired.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+      await controller.create(other, `Bearer creator:${other}`, input);
+      const result = await controller.metrics(fresh, `Bearer member:${fresh}`);
+      expect(result.total).toBe(2);
+      expect(result.byStage).toMatchObject({ NEW: 0, WON: 1, LOST: 1 });
+      expect(result.byLossReason).toMatchObject({ NO_BUDGET: 1, UNSPECIFIED: 0 });
+      expect((await controller.metrics(other, `Bearer member:${other}`)).total).toBe(1);
+      await expect(controller.metrics(fresh, `Bearer member:${other}`)).rejects.toBeInstanceOf(ForbiddenException);
+    } finally {
+      await prisma.lead.deleteMany({ where: { organizationId: { in: [fresh, other] } } });
+    }
+  });
 });
