@@ -122,3 +122,17 @@ describe('consulta OSM', () => {
     expect(requestUrl.searchParams.get('segment')).toBe('shop:books');
   });
 });
+
+describe('interações do CRM', () => {
+  it('envia resumo e data ao lead escolhido e consulta sua página', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ items: [], total: 0, page: 2 }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.createLeadInteraction(accessToken, 'organization-id', 'lead-id', 'CALL', 'Resumo fixture', '2026-11-28T10:00:00.000Z');
+    await api.leadInteractions(accessToken, 'organization-id', 'lead-id', 2);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/organization-id/leads/lead-id/interactions');
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)).toEqual({ kind: 'CALL', summary: 'Resumo fixture', occurredAt: '2026-11-28T10:00:00.000Z' });
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/organizations/organization-id/leads/lead-id/interactions?page=2');
+  });
+});
