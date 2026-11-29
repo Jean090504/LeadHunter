@@ -51,7 +51,7 @@ Atualizado em 2026-11-29.
 ## Limitações e bloqueios externos
 
 - Docker Desktop e WSL 3.0.5.0 estão operacionais neste computador desde 2026-11-29. Após uma reinicialização completa do Windows, o daemon Docker e a distribuição `docker-desktop` no WSL 2 iniciaram. Corepack disponibilizou pnpm 12.23.0. PostgreSQL 17.12 também está ativo localmente. Credenciais locais estão em `.env` e `.env.admin.local`, ignorados pelo Git.
-- O Compose padrão foi construído e executado; a IA local do host continua desligada nos contêineres. Integrações externas e preparação para produção permanecem pendentes.
+- O Compose padrão foi construído e executado. A orientação por IA pode ser ligada no contêiner digital com `LOCAL_AI_ENABLED=true` e Ollama ativo no host; permanece desligada por padrão. Integrações externas e preparação para produção permanecem pendentes.
 - Não foram fornecidas credenciais externas; isso não impede a fundação, mas limita testes de integrações reais.
 - O repositório foi publicado no GitHub. Os PRs #1, #2 e #3 integraram a fundação, a retenção e a correção dos registros legados à `main`. A supressão foi integrada diretamente à `main` no commit de merge `4d4768f`.
 - O navegador integrado não esteve disponível nesta etapa para validar visualmente a nova tela; build da interface passou.
@@ -375,3 +375,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - O registro deixado pela reinicialização foi recuperado no teste real; os seis serviços locais voltaram a responder `pronto` em `localhost:5173`. Uma segunda tentativa de `start` foi recusada como esperado. A inferência direta via Ollama após o reinício retornou `GENERATED`; os 12 contêineres do Compose continuaram em execução em paralelo.
 - Os dois modos usam bancos separados e não sincronizam cadastros. O Compose mantém a IA local desligada; a instância Windows em `localhost:5173` usa o modelo do host. Não houve nova dependência, variável de ambiente ou migration.
 - Verificações: o `start` compilou o workspace e aplicou migrations sem pendências; lint, typecheck e 95 testes passaram. O build manteve os avisos anteriores do Rollup sobre comentários em Zod.
+
+## Orientação por IA no Compose — 2026-11-29
+
+- O serviço digital dentro do Compose aceita `LOCAL_AI_ENABLED=true` e usa exclusivamente `host.docker.internal:11434` para acessar o Ollama do Windows. Fora do contêiner, mantém `127.0.0.1:11434`. Nenhum endereço arbitrário pode ser configurado. O modelo, o prompt restrito aos quatro booleanos, o timeout e a validação da resposta são os mesmos nos dois modos. ADR 0032 e READMEs atualizados; nenhuma dependência, migration ou limite de serviço novo.
+- Verificações: o contêiner alcançou `/api/version` do Ollama no host com HTTP 200. Lint com 39 rotas, typecheck, build, `docker compose config --quiet` e 96 testes passaram. Após reconstruir o serviço digital, uma inferência real iniciada dentro do contêiner retornou `GENERATED` em aproximadamente 12 segundos. Trata-se de sinais de teste, não de evidência de empresa. O Compose padrão continua com 12 contêineres; a configuração local ignorada pelo Git habilita a IA neste computador.
+- Limites: a geração ainda depende do Ollama no PC estar ativo e do modelo `gemma3:4b` baixado. Em outro computador, sem essa instalação ou com `LOCAL_AI_ENABLED=false`, a inspeção objetiva funciona sem orientação por IA. O resultado gerado requer revisão humana e não comprova vínculo com a empresa.
