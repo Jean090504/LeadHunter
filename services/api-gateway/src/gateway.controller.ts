@@ -2,10 +2,11 @@ import { BadRequestException, Body, Controller, Delete, Get, Headers, Inject, Pa
 import { FastifyReply, FastifyRequest } from 'fastify';
 import { DiscoveryProxy } from './discovery-proxy.service';
 import { IdentityProxy } from './identity-proxy.service';
+import { CrmProxy } from './crm-proxy.service';
 
 @Controller()
 export class GatewayController {
-  constructor(@Inject(IdentityProxy) private readonly identity: IdentityProxy, @Inject(DiscoveryProxy) private readonly discovery: DiscoveryProxy) {}
+  constructor(@Inject(IdentityProxy) private readonly identity: IdentityProxy, @Inject(DiscoveryProxy) private readonly discovery: DiscoveryProxy, @Inject(CrmProxy) private readonly crm: CrmProxy) {}
 
   private async send(method: 'GET' | 'POST', path: string, body: unknown, authorization: string | undefined, request: FastifyRequest, reply: FastifyReply): Promise<void> {
     const result = await this.identity.forward(method, path, body, authorization, request.id);
@@ -140,6 +141,39 @@ export class GatewayController {
     if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
     await this.identity.authorize(authorization);
     const result = await this.discovery.forward('DELETE', organizationId, {}, body, authorization, request.id);
+    reply.code(result.status).send(result.body);
+  }
+
+  @Get('organizations/:organizationId/leads')
+  async listLeads(@Param('organizationId') organizationId: string, @Query() query: { page?: string; stage?: string }, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    const result = await this.crm.forward('GET', organizationId, undefined, false, query, undefined, authorization, request.id);
+    reply.code(result.status).send(result.body);
+  }
+
+  @Post('organizations/:organizationId/leads')
+  async createLead(@Param('organizationId') organizationId: string, @Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+    await this.identity.authorize(authorization);
+    const result = await this.crm.forward('POST', organizationId, undefined, false, {}, body, authorization, request.id);
+    reply.code(result.status).send(result.body);
+  }
+
+  @Post('organizations/:organizationId/leads/:leadId/stage')
+  async setLeadStage(@Param('organizationId') organizationId: string, @Param('leadId') leadId: string, @Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !/^[0-9a-f-]{36}$/i.test(leadId)) throw new BadRequestException('Identificador inválido');
+    await this.identity.authorize(authorization);
+    const result = await this.crm.forward('POST', organizationId, leadId, true, {}, body, authorization, request.id);
+    reply.code(result.status).send(result.body);
+  }
+
+  @Delete('organizations/:organizationId/leads/:leadId')
+  async removeLead(@Param('organizationId') organizationId: string, @Param('leadId') leadId: string, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !/^[0-9a-f-]{36}$/i.test(leadId)) throw new BadRequestException('Identificador inválido');
+    await this.identity.authorize(authorization);
+    const result = await this.crm.forward('DELETE', organizationId, leadId, false, {}, undefined, authorization, request.id);
     reply.code(result.status).send(result.body);
   }
 }

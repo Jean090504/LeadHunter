@@ -1,6 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, session } from './api';
 
+describe('CRM', () => {
+  it('envia lead declarado e estágio ao caminho da organização', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ id: 'lead-fixture' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    const input = { name: 'Loja fixture', city: 'Recife', state: 'PE', segment: 'Comércio', sourceName: 'Fonte fixture', retentionDays: 30 };
+    await api.createLead(accessToken, 'org-fixture', input);
+    await api.setLeadStage(accessToken, 'org-fixture', 'lead-fixture', 'CONTACTED');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/org-fixture/leads');
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body as string)).toEqual(input);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/organizations/org-fixture/leads/lead-fixture/stage');
+    expect(JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)).toEqual({ stage: 'CONTACTED' });
+  });
+});
+
 afterEach(() => { session.set(null); vi.unstubAllGlobals(); });
 
 describe('requisições autenticadas', () => {
