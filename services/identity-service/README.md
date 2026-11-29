@@ -30,6 +30,7 @@ As rotas de sessões também exigem Bearer token. A listagem recebe `page` como 
 ## Variáveis e execução local
 
 Convites para organizações usam `POST /api/v1/organizations/:organizationId/invitations` (somente OWNER) e `POST /api/v1/organizations/invitations/accept` com `{ "token": "..." }` (conta autenticada). O código aleatório é exibido uma vez e vence em 24 horas; a aceitação cria um vínculo MEMBER. A rotina `retention:run` também remove convites vencidos. Veja o [ADR 0028](../../docs/adr/0028-convites-organizacao.md).
+O proprietário lista convites pendentes em `GET /api/v1/organizations/:organizationId/invitations?page=1` e revoga um deles em `POST /api/v1/organizations/:organizationId/invitations/:invitationId/revoke`. A listagem tem 20 itens por página e nunca retorna códigos ou hashes; consulte o [ADR 0029](../../docs/adr/0029-revogacao-convites.md).
 
 Copie os valores de `.env.example` para o ambiente local. Defina `POSTGRES_PASSWORD` antes de iniciar o Compose; ele não é gravado no repositório. Defina `DATABASE_URL` e `JWT_SECRET` (mínimo 32 caracteres) para o serviço. Com Docker e pnpm disponíveis:
 

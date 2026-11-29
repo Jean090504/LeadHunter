@@ -67,6 +67,32 @@ integration('Identity integration with PostgreSQL', () => {
     expect(await prisma.organizationInvitation.count({ where: { organizationId: organization.id } })).toBe(1);
   });
 
+  it('lista e revoga apenas convites pendentes da própria organização', async () => {
+    const suffix = crypto.randomUUID();
+    const owner = await auth.register(`revoke-owner-${suffix}@example.test`, 'integration-password-123');
+    const otherOwner = await auth.register(`revoke-other-${suffix}@example.test`, 'integration-password-123');
+    const member = await auth.register(`revoke-member-${suffix}@example.test`, 'integration-password-123');
+    createdUserIds.push(owner.id, otherOwner.id, member.id);
+    const ownerToken = (await auth.login(owner.email, 'integration-password-123')).accessToken;
+    const otherToken = (await auth.login(otherOwner.email, 'integration-password-123')).accessToken;
+    const memberToken = (await auth.login(member.email, 'integration-password-123')).accessToken;
+    const organization = await organizations.create(`Bearer ${ownerToken}`, { name: 'Organização fixture de revogação' });
+    const otherOrganization = await organizations.create(`Bearer ${otherToken}`, { name: 'Outra organização fixture' });
+    createdOrganizationIds.push(organization.id, otherOrganization.id);
+    const invitation = await organizations.createInvitation(`Bearer ${ownerToken}`, organization.id);
+    const listed = await organizations.listInvitations(`Bearer ${ownerToken}`, organization.id);
+    expect(listed).toMatchObject({ page: 1, total: 1, items: [{ id: expect.any(String) }] });
+    expect(JSON.stringify(listed)).not.toContain(invitation.token);
+    const invitationId = listed.items[0]!.id;
+    await expect(organizations.listInvitations(`Bearer ${otherToken}`, organization.id)).rejects.toThrow('Apenas o proprietário');
+    await expect(organizations.revokeInvitation(`Bearer ${otherToken}`, organization.id, invitationId)).rejects.toThrow('Apenas o proprietário');
+    expect(await organizations.revokeInvitation(`Bearer ${otherToken}`, otherOrganization.id, invitationId)).toEqual({ revoked: false });
+    expect(await organizations.revokeInvitation(`Bearer ${ownerToken}`, organization.id, invitationId)).toEqual({ revoked: true });
+    expect(await organizations.revokeInvitation(`Bearer ${ownerToken}`, organization.id, invitationId)).toEqual({ revoked: false });
+    expect((await organizations.listInvitations(`Bearer ${ownerToken}`, organization.id)).total).toBe(0);
+    await expect(organizations.acceptInvitation(`Bearer ${memberToken}`, { token: invitation.token })).rejects.toThrow('Convite inválido');
+  });
+
   it('isola organizações e revoga a família ao reutilizar refresh token', async () => {
     const suffix = crypto.randomUUID();
     const first = await auth.register(`first-${suffix}@example.test`, 'integration-password-123');
