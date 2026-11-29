@@ -35,6 +35,7 @@ describe.skipIf(!databaseUrl)('catálogo OSM no PostgreSQL', () => {
 
   beforeAll(async () => { await prisma.$connect(); });
   afterAll(async () => {
+    await prisma.osmCatalogSuppression.deleteMany({ where: { externalId: fixture.externalId } });
     await prisma.osmCatalogCandidate.deleteMany({ where: { externalId: { in: [fixture.externalId, 'node/987654322'] } } });
     await prisma.company.deleteMany({ where: { organizationId } });
     await prisma.$disconnect();
@@ -86,5 +87,19 @@ describe.skipIf(!databaseUrl)('catálogo OSM no PostgreSQL', () => {
       if (previous === undefined) delete process.env.OSM_CATALOG_SEARCH_ENABLED;
       else process.env.OSM_CATALOG_SEARCH_ENABLED = previous;
     }
+  });
+
+  it('impede que um candidato suprimido retorne em atualizações da mesma UF', async () => {
+    await catalog.replace('AC', encode([fixture]));
+    expect(await catalog.suppress('RO', fixture.externalId)).toEqual({ deleted: 0 });
+    expect(await catalog.replace('AC', encode([fixture]))).toBe(1);
+    expect(await catalog.suppress('AC', fixture.externalId)).toEqual({ deleted: 1 });
+    expect(await prisma.osmCatalogCandidate.findUnique({ where: { externalId: fixture.externalId } })).toBeNull();
+    expect(await catalog.suppress('AC', fixture.externalId)).toEqual({ deleted: 0 });
+    expect(await catalog.replace('AC', encode([fixture]))).toBe(0);
+    expect(await prisma.osmCatalogCandidate.findUnique({ where: { externalId: fixture.externalId } })).toBeNull();
+    await expect(catalog.suppress('AC', 'https://example.org/')).rejects.toThrow('ID OSM inválido');
+    await expect(catalog.suppress('XX', fixture.externalId)).rejects.toThrow('UF');
+    expect(await prisma.osmCatalogSuppression.findUnique({ where: { state_externalId: { state: 'AC', externalId: fixture.externalId } } })).toBeTruthy();
   });
 });
