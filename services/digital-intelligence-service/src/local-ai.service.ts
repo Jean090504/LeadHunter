@@ -3,8 +3,14 @@ import { z } from 'zod';
 import { WebsiteInspection } from './website-inspection.service';
 
 const model = 'gemma3:4b';
-const endpoint = 'http://127.0.0.1:11434/api/chat';
 const outputSchema = z.strictObject({ summary: z.string().min(1).max(280) });
+
+function localAiEndpoint(): string {
+  // O modo do Compose só alterna entre dois destinos fixos; não aceita uma URL configurável.
+  return process.env.LOCAL_AI_RUNTIME === 'docker'
+    ? 'http://host.docker.internal:11434/api/chat'
+    : 'http://127.0.0.1:11434/api/chat';
+}
 
 export interface LocalAiResult {
   status: 'DISABLED' | 'NOT_APPLICABLE' | 'GENERATED' | 'UNAVAILABLE';
@@ -20,7 +26,7 @@ export class LocalAiService {
     // Só os quatro booleanos observados vão ao modelo local. HTML, URL e dados da empresa não entram no prompt.
     const facts = JSON.stringify(evidence);
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetch(localAiEndpoint(), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({

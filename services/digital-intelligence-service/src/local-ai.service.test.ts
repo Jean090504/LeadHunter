@@ -3,9 +3,13 @@ import { LocalAiService } from './local-ai.service';
 
 const evidence = { title: false, description: false, viewport: true, canonical: false };
 const previous = process.env.LOCAL_AI_ENABLED;
+const previousRuntime = process.env.LOCAL_AI_RUNTIME;
 
 afterEach(() => {
-  process.env.LOCAL_AI_ENABLED = previous;
+  if (previous === undefined) delete process.env.LOCAL_AI_ENABLED;
+  else process.env.LOCAL_AI_ENABLED = previous;
+  if (previousRuntime === undefined) delete process.env.LOCAL_AI_RUNTIME;
+  else process.env.LOCAL_AI_RUNTIME = previousRuntime;
   vi.unstubAllGlobals();
 });
 
@@ -29,5 +33,14 @@ describe('orientação por IA local', () => {
     await expect(ai.summarize(null)).resolves.toEqual({ status: 'NOT_APPLICABLE', summary: null });
     process.env.LOCAL_AI_ENABLED = 'false';
     await expect(ai.summarize(evidence)).resolves.toEqual({ status: 'DISABLED', summary: null });
+  });
+
+  it('usa somente o endereço interno fixo do host no Compose', async () => {
+    process.env.LOCAL_AI_ENABLED = 'true';
+    process.env.LOCAL_AI_RUNTIME = 'docker';
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ message: { content: JSON.stringify({ summary: 'Revise o título.' }) } }) });
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(new LocalAiService().summarize(evidence)).resolves.toEqual({ status: 'GENERATED', summary: 'Revise o título.' });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('http://host.docker.internal:11434/api/chat');
   });
 });
