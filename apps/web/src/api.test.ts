@@ -161,3 +161,19 @@ describe('indicadores do CRM', () => {
     expect(fetchMock.mock.calls[0]?.[1].cache).toBe('no-store');
   });
 });
+
+describe('filtro de estágio do CRM', () => {
+  it('envia o estágio selecionado e mantém a opção sem filtro', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ items: [], total: 0, page: 1 }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.leads(accessToken, 'organization-id', 2, 'QUALIFIED');
+    await api.leads(accessToken, 'organization-id', 1);
+    const filtered = new URL(fetchMock.mock.calls[0]?.[0] as string, 'http://localhost');
+    const all = new URL(fetchMock.mock.calls[1]?.[0] as string, 'http://localhost');
+    expect(filtered.searchParams.get('stage')).toBe('QUALIFIED');
+    expect(filtered.searchParams.get('page')).toBe('2');
+    expect(all.searchParams.has('stage')).toBe(false);
+  });
+});

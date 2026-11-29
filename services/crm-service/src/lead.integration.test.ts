@@ -117,4 +117,19 @@ describe.skipIf(!databaseUrl)('CRM no PostgreSQL', () => {
       await prisma.lead.deleteMany({ where: { organizationId: { in: [fresh, other] } } });
     }
   });
+
+  it('filtra o pipeline por estágio dentro da organização', async () => {
+    const organization = crypto.randomUUID();
+    try {
+      const qualified = await controller.create(organization, `Bearer creator:${organization}`, input);
+      await controller.create(organization, `Bearer creator:${organization}`, input);
+      await controller.setStage(organization, qualified.id, `Bearer creator:${organization}`, { stage: 'QUALIFIED' });
+      expect((await controller.list(organization, `Bearer member:${organization}`, { stage: 'QUALIFIED' })).items.map((lead) => lead.id)).toEqual([qualified.id]);
+      expect((await controller.list(organization, `Bearer member:${organization}`, { stage: 'LOST' })).total).toBe(0);
+      await expect(controller.list(organization, `Bearer member:${organization}`, { stage: 'INVALID' })).rejects.toBeInstanceOf(BadRequestException);
+      await expect(controller.list(organization, `Bearer member:${firstOrganization}`, { stage: 'QUALIFIED' })).rejects.toBeInstanceOf(ForbiddenException);
+    } finally {
+      await prisma.lead.deleteMany({ where: { organizationId: organization } });
+    }
+  });
 });
