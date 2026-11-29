@@ -23,6 +23,15 @@ enum InteractionKind {
   OTHER
 }
 
+enum LossReason {
+  NO_BUDGET
+  NO_INTEREST
+  NO_RESPONSE
+  TIMING
+  COMPETITOR
+  OTHER
+}
+
 model Lead {
   id           String    @id @default(uuid())
   organizationId String
@@ -33,6 +42,7 @@ model Lead {
   segment      String
   sourceName   String
   stage        LeadStage @default(NEW)
+  lossReason   LossReason?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   expiresAt    DateTime
@@ -65,6 +75,7 @@ model LeadStageEvent {
   actorUserId    String
   fromStage      LeadStage
   toStage        LeadStage
+  lossReason     LossReason?
   createdAt      DateTime  @default(now())
   lead           Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
 

@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccessService } from './access.service';
 import { LeadController } from './lead.controller';
@@ -79,5 +79,20 @@ describe.skipIf(!databaseUrl)('CRM no PostgreSQL', () => {
     expect((await controller.exportPage(firstOrganization, `Bearer owner:${firstOrganization}`, {})).items).toHaveLength(0);
     expect((await controller.exportHistory(firstOrganization, `Bearer owner:${firstOrganization}`, {})).items).toHaveLength(0);
     expect((await controller.list(secondOrganization, `Bearer member:${secondOrganization}`, {})).items.some(({ id }) => id === other.id)).toBe(true);
+  });
+
+  it('exige motivo padronizado na perda e preserva o motivo no histórico após reabrir', async () => {
+    const lead = await controller.create(firstOrganization, `Bearer creator:${firstOrganization}`, input);
+    await expect(controller.setStage(firstOrganization, lead.id, `Bearer creator:${firstOrganization}`, { stage: 'LOST' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.setStage(firstOrganization, lead.id, `Bearer creator:${firstOrganization}`, { stage: 'WON', lossReason: 'NO_BUDGET' })).rejects.toBeInstanceOf(BadRequestException);
+    const lost = await controller.setStage(firstOrganization, lead.id, `Bearer creator:${firstOrganization}`, { stage: 'LOST', lossReason: 'NO_BUDGET' });
+    expect(lost.lossReason).toBe('NO_BUDGET');
+    expect((await controller.exportPage(firstOrganization, `Bearer owner:${firstOrganization}`, {})).items.find((item) => item.id === lead.id)?.lossReason).toBe('NO_BUDGET');
+    expect((await controller.history(firstOrganization, lead.id, `Bearer creator:${firstOrganization}`, {})).items[0]?.lossReason).toBe('NO_BUDGET');
+    const reopened = await controller.setStage(firstOrganization, lead.id, `Bearer creator:${firstOrganization}`, { stage: 'CONTACTED' });
+    expect(reopened.lossReason).toBeNull();
+    const events = (await controller.exportHistory(firstOrganization, `Bearer owner:${firstOrganization}`, {})).items.filter((item) => item.leadId === lead.id);
+    expect(events.map((item) => item.lossReason)).toContain('NO_BUDGET');
+    await expect(controller.setStage(secondOrganization, lead.id, `Bearer member:${secondOrganization}`, { stage: 'LOST', lossReason: 'OTHER' })).rejects.toBeInstanceOf(NotFoundException);
   });
 });
