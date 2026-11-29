@@ -6,7 +6,7 @@ async function main(): Promise<void> {
   try {
     const deleted = await new RetentionService(prisma).purge(new Date());
     // O log só contém contagem agregada; não revela identificadores de usuários ou sessões.
-    console.log(`Retenção de identidade concluída: ${deleted.deletedSessions} sessões expiradas e ${deleted.deletedSecurityEvents} eventos antigos excluídos.`);
+    console.log(`Retenção de identidade concluída: ${deleted.deletedSessions} sessões, ${deleted.deletedSecurityEvents} eventos e ${deleted.deletedInvitations} convites expirados excluídos.`);
   } finally { await prisma.$disconnect(); }
 }
 

@@ -47,6 +47,20 @@ describe('CRM', () => {
   });
 });
 
+describe('convites de organização', () => {
+  it('envia criação e aceitação pelas rotas fixas', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ token: 'fixture', organizationId: 'org-fixture' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.createOrganizationInvitation(accessToken, 'org-fixture');
+    await api.acceptOrganizationInvitation(accessToken, 'invitation-fixture');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/org-fixture/invitations');
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/organizations/invitations/accept');
+    expect(JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)).toEqual({ token: 'invitation-fixture' });
+  });
+});
+
 afterEach(() => { session.set(null); vi.unstubAllGlobals(); });
 
 describe('requisições autenticadas', () => {

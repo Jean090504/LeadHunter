@@ -12,6 +12,8 @@ Além da importação individual, a interface aceita CSV UTF-8 com até 100 empr
 
 ## Arquitetura inicial
 
+O proprietário pode gerar na tela um convite de uso único para cada organização. O código vence em 24 horas e deve ser entregue pelo próprio proprietário a um colega que já tenha conta; a aceitação cria um vínculo `MEMBER`. Consulte o [ADR 0028](./docs/adr/0028-convites-organizacao.md) para os limites de segurança.
+
 Os contratos OpenAPI de [autenticação](./docs/api/auth.openapi.json), [organizações e descoberta](./docs/api/organizations.openapi.json) e [CRM](./docs/api/crm.openapi.json) descrevem as rotas já expostas pelo gateway.
 
 Monorepo com `pnpm` e TypeScript estrito. A separação prevista é: frontend React; gateway NestJS/Fastify; serviços de identidade, descoberta, inteligência digital e CRM; PostgreSQL por domínio; RabbitMQ para trabalho demorado; Redis para dados transitórios. A automação começa como módulo isolado até justificar serviço próprio. As decisões estão em [ADR 0001](./docs/adr/0001-arquitetura-inicial.md).

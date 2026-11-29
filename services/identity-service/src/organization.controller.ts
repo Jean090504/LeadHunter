@@ -1,9 +1,13 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers, Inject, Param, Post } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Headers, Inject, Param, Post } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
+import { Prisma } from './generated/client';
 import { AuthService } from './auth.service';
 import { PrismaService } from './prisma.service';
 
 const createOrganization = z.object({ name: z.string().trim().min(2).max(120) });
+const acceptInvitation = z.strictObject({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
+const INVITATION_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 @Controller('organizations')
 export class OrganizationController {
@@ -32,5 +36,41 @@ export class OrganizationController {
     const membership = await this.prisma.membership.findUnique({ where: { userId_organizationId: { userId, organizationId } }, select: { role: true } });
     if (!membership) throw new ForbiddenException('Organização sem acesso');
     return { role: membership.role, userId };
+  }
+
+  @Post(':organizationId/invitations')
+  async createInvitation(@Headers('authorization') authorization: string | undefined, @Param('organizationId') organizationId: string): Promise<{ token: string; expiresAt: Date }> {
+    const { userId } = await this.auth.verifyAccessToken(authorization);
+    if (!z.uuid().safeParse(organizationId).success) throw new BadRequestException('Organização inválida');
+    const owner = await this.prisma.membership.findUnique({ where: { userId_organizationId: { userId, organizationId } }, select: { role: true } });
+    if (owner?.role !== 'OWNER') throw new ForbiddenException('Apenas o proprietário pode convidar membros');
+    const token = randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + INVITATION_LIFETIME_MS);
+    await this.prisma.organizationInvitation.create({ data: { organizationId, createdById: userId, tokenHash: createHash('sha256').update(token).digest('hex'), expiresAt } });
+    // O código em texto claro só aparece nesta resposta; não deve ser registrado em logs.
+    return { token, expiresAt };
+  }
+
+  @Post('invitations/accept')
+  async acceptInvitation(@Headers('authorization') authorization: string | undefined, @Body() body: unknown): Promise<{ organizationId: string }> {
+    const { userId } = await this.auth.verifyAccessToken(authorization);
+    const parsed = acceptInvitation.safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Convite inválido');
+    const tokenHash = createHash('sha256').update(parsed.data.token).digest('hex');
+    const now = new Date();
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const invitation = await tx.organizationInvitation.findUnique({ where: { tokenHash }, select: { id: true, organizationId: true } });
+        if (!invitation) throw new BadRequestException('Convite inválido ou vencido');
+        const consumed = await tx.organizationInvitation.updateMany({ where: { id: invitation.id, acceptedAt: null, expiresAt: { gt: now } }, data: { acceptedAt: now, acceptedById: userId } });
+        if (consumed.count !== 1) throw new BadRequestException('Convite inválido ou vencido');
+        // A associação e o consumo são atômicos; uma falha desfaz ambos.
+        await tx.membership.create({ data: { userId, organizationId: invitation.organizationId, role: 'MEMBER' } });
+        return { organizationId: invitation.organizationId };
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('Você já participa desta organização');
+      throw error;
+    }
   }
 }

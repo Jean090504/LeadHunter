@@ -11,6 +11,7 @@ import { SessionsPanel } from './SessionsPanel';
 import { SecurityActivityPanel } from './SecurityActivityPanel';
 import { ExportPanel } from './ExportPanel';
 import { PasswordPanel } from './PasswordPanel';
+import { OrganizationInvitationPanel } from './OrganizationInvitationPanel';
 
 const credentialsSchema = z.object({ email: z.email('Informe um e-mail válido.'), password: z.string().min(12, 'A senha deve ter pelo menos 12 caracteres.') });
 type Credentials = z.infer<typeof credentialsSchema>;
@@ -106,6 +107,7 @@ function Dashboard({ accessToken, onSignOut }: { accessToken: string; onSignOut:
       <div className="surface"><h2>Nova organização</h2><p className="muted">Separe o trabalho comercial de cada equipe.</p><form onSubmit={(event) => void createOrganization(event)}><label htmlFor="organization-name">Nome da organização</label><input id="organization-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Agência Aurora" maxLength={120} />{serverError && <div role="alert" className="notice error">{serverError}</div>}<button className="primary-button" type="submit" disabled={saving}>{saving ? 'Criando...' : 'Criar organização'} <ArrowRight size={17} /></button></form></div></section>
       <div className="roadmap-note"><Sparkles size={20} /><div><strong>Importação de empresas</strong><span>Selecione uma organização para registrar empresas de uma fonte autorizada.</span></div></div>
       <label htmlFor="selected-organization">Organização para descoberta</label><select id="selected-organization" value={selectedId} onChange={(event) => setSelectedId(event.target.value)}><option value="">Selecione...</option>{organizations.data?.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}</select>
+      <OrganizationInvitationPanel key={selectedId} accessToken={accessToken} organization={organizations.data?.find((organization) => organization.id === selectedId)} />
       {selectedId && <DiscoveryPanel key={selectedId} accessToken={accessToken} organizationId={selectedId} canErase={organizations.data?.find((organization) => organization.id === selectedId)?.role === 'OWNER'} />}
       <SessionsPanel accessToken={accessToken} onSignOut={onSignOut} />
       <SecurityActivityPanel accessToken={accessToken} />
