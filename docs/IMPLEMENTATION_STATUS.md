@@ -43,7 +43,7 @@ Atualizado em 2026-11-29.
 
 ## Pendente
 
-- Evolução de produto V2 descrita na seção 30 de `prompt.md`: perfil comercial, oportunidades fundamentadas, radar, prévias, propostas, créditos, billing e expansão futura. É roadmap planejado, não implementação existente. A fase 0 requer auditoria do MVP e evidências antes de iniciar as demais fases.
+- Evolução de produto V2 descrita na seção 30 de `prompt.md`: a fase 0 foi auditada em `docs/PRODUCT_EVOLUTION_STATUS.md` e o gate ainda não foi aprovado. Perfil comercial, oportunidades fundamentadas, radar, prévias, propostas, créditos, billing e expansão futura permanecem planejados, não implementados.
 - Descoberta automática por provedor autorizado, diagnóstico digital completo, propostas do CRM, automação e preparação operacional; completar gateway e interface para produção.
 - Definir contratos de eventos e integrações autorizadas quando os fluxos correspondentes forem implementados; detalhar os formatos de exportação de identidade por seção.
 - A avaliação inicial de OSM em `docs/integrations/openstreetmap.md` desaconselha instâncias públicas como fonte operacional do SaaS; escolher provedor contratado, instância própria ou importação autorizada.
@@ -388,3 +388,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - A seção 30 de `prompt.md` incorpora o documento de evolução fornecido pelo proprietário: gate de validação do MVP, perfil comercial, Opportunity Engine, radar, AI Studio, propostas, aprendizagem por feedback, planos e créditos hipotéticos, billing futuro, economia unitária, segurança, UX, roadmap e expansão condicionada. O texto preserva o MVP e identifica funcionalidades e preços como planejados, sem afirmar que existem no produto.
 - Três trechos foram conciliados com o estado do código: correções do MVP continuam permitidas, a orientação local atual usa Ollama e Lead Scoring ainda não foi implementado. O README aponta para a nova seção. Não houve alteração de código, dependência, contrato, migration ou variável de ambiente; nenhuma fase V2 começou.
 - Verificações: `git diff --check`, lint com 39 rotas OpenAPI, typecheck, build e 96 testes passaram. O build manteve os avisos anteriores do Rollup sobre comentários em Zod. Para executar o build no Windows, os seis processos locais foram parados e iniciados novamente; `localhost:5173` voltou a responder. O Compose em `localhost:8080` não foi alterado.
+
+## Auditoria de entrada da V2, fase 0 — 2026-11-29
+
+- O proprietário autorizou iniciar a V2. `docs/PRODUCT_EVOLUTION_STATUS.md` avalia os dez critérios de entrada da seção 30.2 do prompt com estado, evidência e limite: quatro aprovados, cinco reprovados e um bloqueado. A aprovação cobre apenas os fluxos existentes, sem atestar prontidão de produção.
+- O gate não passou: descoberta automática autorizada, detecção independente de website, diagnóstico estruturado, jobs assíncronos e medição de custo por oportunidade não existem. Não há piloto comercial documentado ou dispensa explícita desse requisito. O plano identifica os domínios, possíveis migrations, riscos, custos e dependências antes da fase 1. Nenhum código, contrato, migration, dependência ou variável de ambiente foi alterado nesta fase.
+- Verificações: `git diff --check`, lint com 39 rotas OpenAPI, typecheck, build e 96 testes passaram; migrations dos três bancos de teste sem pendências. O build apresentou apenas os avisos já conhecidos do Rollup sobre comentários em Zod. Os seis processos locais foram reiniciados após o build e `localhost:5173` voltou a responder.
