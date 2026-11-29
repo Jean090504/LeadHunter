@@ -138,6 +138,7 @@ services:
       IDENTITY_URL: http://identity:3001
       DISCOVERY_URL: http://discovery:3002
       CRM_URL: http://crm:3003
+      DIGITAL_INTELLIGENCE_URL: http://digital-intelligence:3004
       JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no ambiente}
       WEB_ORIGIN: http://localhost:8080
       GATEWAY_PORT: 3000
@@ -145,6 +146,16 @@ services:
       - identity
       - discovery
       - crm
+      - digital-intelligence
+  digital-intelligence:
+    build:
+      context: .
+      dockerfile: services/digital-intelligence-service/Dockerfile
+    environment:
+      IDENTITY_URL: http://identity:3001
+      DIGITAL_INTELLIGENCE_PORT: 3004
+    depends_on:
+      - identity
   web:
     build:
       context: .

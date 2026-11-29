@@ -5,7 +5,7 @@ const source = readFileSync(new URL('../services/api-gateway/src/gateway.control
 const implemented = [...source.matchAll(/@(Get|Post|Delete)\('(?<path>(?:auth|organizations)[^']*)'\)/g)]
   .map((match) => `${match[1].toLowerCase()} /${match.groups.path.replace(/:([A-Za-z]+)/g, '{$1}')}`)
   .sort();
-const specs = ['auth', 'organizations', 'crm'].map((name) => JSON.parse(readFileSync(new URL(`../docs/api/${name}.openapi.json`, import.meta.url), 'utf8')));
+const specs = ['auth', 'organizations', 'crm', 'digital'].map((name) => JSON.parse(readFileSync(new URL(`../docs/api/${name}.openapi.json`, import.meta.url), 'utf8')));
 const documented = specs.flatMap((spec) => Object.entries(spec.paths)
   .flatMap(([path, operations]) => Object.keys(operations).map((method) => `${method} ${path}`))).sort();
 

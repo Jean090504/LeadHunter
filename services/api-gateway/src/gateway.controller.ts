@@ -3,10 +3,20 @@ import { FastifyReply, FastifyRequest } from 'fastify';
 import { DiscoveryProxy } from './discovery-proxy.service';
 import { IdentityProxy } from './identity-proxy.service';
 import { CrmProxy } from './crm-proxy.service';
+import { DigitalProxy } from './digital-proxy.service';
 
 @Controller()
 export class GatewayController {
-  constructor(@Inject(IdentityProxy) private readonly identity: IdentityProxy, @Inject(DiscoveryProxy) private readonly discovery: DiscoveryProxy, @Inject(CrmProxy) private readonly crm: CrmProxy) {}
+  constructor(@Inject(IdentityProxy) private readonly identity: IdentityProxy, @Inject(DiscoveryProxy) private readonly discovery: DiscoveryProxy, @Inject(CrmProxy) private readonly crm: CrmProxy, @Inject(DigitalProxy) private readonly digital: DigitalProxy) {}
+
+  @Post('organizations/:organizationId/websites/inspect')
+  async inspectWebsite(@Param('organizationId') organizationId: string, @Body() body: unknown, @Headers('authorization') authorization: string | undefined, @Req() request: FastifyRequest, @Res() reply: FastifyReply): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Organização inválida');
+    await this.identity.authorize(authorization);
+    reply.header('Cache-Control', 'no-store');
+    const result = await this.digital.inspect(organizationId, body, authorization, request.id);
+    reply.code(result.status).send(result.body);
+  }
 
   private async send(method: 'GET' | 'POST', path: string, body: unknown, authorization: string | undefined, request: FastifyRequest, reply: FastifyReply): Promise<void> {
     const result = await this.identity.forward(method, path, body, authorization, request.id);
