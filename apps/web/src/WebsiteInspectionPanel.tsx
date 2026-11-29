@@ -20,6 +20,8 @@ export function WebsiteInspectionPanel({ accessToken, organizationId, companyId 
     {error && <p role="alert">{error}</p>}
     {result && <div role="status"><strong>{result.availability === 'REACHABLE' ? 'Página HTML acessível' : 'Inspeção inconclusiva'}</strong><span> · HTTP {result.httpStatus ?? 'sem resposta'} · {new Date(result.inspectedAt).toLocaleString('pt-BR')}</span>
       {result.evidence && <p>Metadados observados: título {result.evidence.title ? 'sim' : 'não'}, descrição {result.evidence.description ? 'sim' : 'não'}, viewport {result.evidence.viewport ? 'sim' : 'não'}, canonical {result.evidence.canonical ? 'sim' : 'não'}.</p>}
+      {result.ai.status === 'GENERATED' && <p>Orientação por IA local: {result.ai.summary} <span className="muted">Revise antes de usar.</span></p>}
+      {result.ai.status === 'UNAVAILABLE' && <p className="muted">A orientação por IA local não ficou disponível nesta consulta.</p>}
       <p className="muted">A inspeção da página inicial não confirma que o domínio pertence à empresa nem avalia a qualidade do site.</p>
     </div>}
   </div>;
