@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Header, Headers, Inject, NotFoundException, Param, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, Header, Headers, Inject, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { AccessService } from './access.service';
 import { LeadStage, Prisma } from './generated/client';
@@ -16,6 +16,8 @@ const stageInput = z.strictObject({ stage: z.enum(['NEW', 'CONTACTED', 'QUALIFIE
 const listInput = z.object({ page: z.coerce.number().int().min(1).max(1000).default(1), stage: stageInput.shape.stage.optional() });
 const leadSelect = { id: true, name: true, city: true, state: true, segment: true, sourceName: true, stage: true, createdAt: true, updatedAt: true, expiresAt: true } satisfies Prisma.LeadSelect;
 type LeadView = Prisma.LeadGetPayload<{ select: typeof leadSelect }>;
+const stageEventSelect = { id: true, actorUserId: true, fromStage: true, toStage: true, createdAt: true } satisfies Prisma.LeadStageEventSelect;
+type StageEventView = Prisma.LeadStageEventGetPayload<{ select: typeof stageEventSelect }>;
 
 @Controller('organizations/:organizationId/leads')
 export class LeadController {
@@ -82,16 +84,40 @@ export class LeadController {
   @Post(':leadId/stage')
   async setStage(@Param('organizationId') organizationId: string, @Param('leadId') leadId: string, @Headers('authorization') authorization: string | undefined, @Body() body: unknown): Promise<LeadView> {
     const id = this.organizationId(organizationId);
-    await this.access.requireMembership(id, authorization);
+    const actor = await this.access.requireMembership(id, authorization);
     if (!z.uuid().safeParse(leadId).success) throw new BadRequestException('Lead inválido');
     const parsed = stageInput.safeParse(body);
     if (!parsed.success) throw new BadRequestException('Estágio inválido');
-    const result = await this.prisma.lead.updateMany({ where: { id: leadId, organizationId: id, expiresAt: { gt: new Date() } }, data: { stage: parsed.data.stage as LeadStage } });
-    if (!result.count) throw new NotFoundException('Lead não encontrado');
-    // A leitura usa novamente a organização para manter o escopo também na resposta.
-    const lead = await this.prisma.lead.findFirst({ where: { id: leadId, organizationId: id }, select: leadSelect });
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.lead.findFirst({ where: { id: leadId, organizationId: id, expiresAt: { gt: new Date() } }, select: leadSelect });
+      if (!current) throw new NotFoundException('Lead não encontrado');
+      if (current.stage === parsed.data.stage) return current;
+      // A condição no estágio evita registrar uma transição falsa quando duas pessoas alteram o lead ao mesmo tempo.
+      const updated = await tx.lead.updateMany({ where: { id: leadId, organizationId: id, stage: current.stage, expiresAt: { gt: new Date() } }, data: { stage: parsed.data.stage as LeadStage } });
+      if (!updated.count) throw new ConflictException('Estágio alterado por outra pessoa; atualize a lista');
+      await tx.leadStageEvent.create({ data: { organizationId: id, leadId, actorUserId: actor.userId, fromStage: current.stage, toStage: parsed.data.stage as LeadStage } });
+      const lead = await tx.lead.findFirst({ where: { id: leadId, organizationId: id }, select: leadSelect });
+      if (!lead) throw new NotFoundException('Lead não encontrado');
+      return lead;
+    });
+  }
+
+  @Get(':leadId/history')
+  @Header('Cache-Control', 'no-store')
+  async history(@Param('organizationId') organizationId: string, @Param('leadId') leadId: string, @Headers('authorization') authorization: string | undefined, @Query() query: unknown): Promise<{ items: StageEventView[]; page: number; total: number }> {
+    const id = this.organizationId(organizationId);
+    await this.access.requireMembership(id, authorization);
+    if (!z.uuid().safeParse(leadId).success) throw new BadRequestException('Lead inválido');
+    const parsed = z.strictObject({ page: z.coerce.number().int().min(1).max(1000).default(1) }).safeParse(query);
+    if (!parsed.success) throw new BadRequestException('Página inválida');
+    const lead = await this.prisma.lead.findFirst({ where: { id: leadId, organizationId: id, expiresAt: { gt: new Date() } }, select: { id: true } });
     if (!lead) throw new NotFoundException('Lead não encontrado');
-    return lead;
+    const where = { organizationId: id, leadId };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.leadStageEvent.findMany({ where, select: stageEventSelect, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (parsed.data.page - 1) * 20, take: 20 }),
+      this.prisma.leadStageEvent.count({ where }),
+    ]);
+    return { items, page: parsed.data.page, total };
   }
 
   @Delete(':leadId')

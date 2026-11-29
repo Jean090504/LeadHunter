@@ -34,4 +34,13 @@ describe('CrmProxy', () => {
     expect((fetchMock.mock.calls[1]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads');
     expect(JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)).toEqual({ confirmOrganizationId: 'org-fixture' });
   });
+
+  it('encaminha histórico somente para o lead indicado', async () => {
+    process.env.CRM_URL = 'http://crm.internal:3003';
+    const fetchMock = vi.fn().mockResolvedValue({ status: 200, json: async () => ({ items: [] }) });
+    vi.stubGlobal('fetch', fetchMock);
+    await new CrmProxy().forward('GET', 'org-fixture', 'lead-fixture', false, { page: '2' }, undefined, 'Bearer token-fixture', 'req-3', 'history');
+    expect((fetchMock.mock.calls[0]?.[0] as URL).pathname).toBe('/api/v1/organizations/org-fixture/leads/lead-fixture/history');
+    expect((fetchMock.mock.calls[0]?.[0] as URL).searchParams.get('page')).toBe('2');
+  });
 });

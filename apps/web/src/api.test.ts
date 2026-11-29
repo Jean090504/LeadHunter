@@ -27,6 +27,15 @@ describe('CRM', () => {
     expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/v1/organizations/org-fixture/leads');
     expect(JSON.parse(fetchMock.mock.calls[1]?.[1].body as string)).toEqual({ confirmOrganizationId: 'org-fixture' });
   });
+
+  it('consulta o histórico do lead na organização selecionada', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [], page: 2, total: 0 }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const accessToken = `header.${btoa(JSON.stringify({ exp: Math.ceil(Date.now() / 1000) + 900 }))}.signature`;
+    session.set({ accessToken, refreshToken: 'refresh-fixture' });
+    await api.leadHistory(accessToken, 'org-fixture', 'lead-fixture', 2);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/org-fixture/leads/lead-fixture/history?page=2');
+  });
 });
 
 afterEach(() => { session.set(null); vi.unstubAllGlobals(); });

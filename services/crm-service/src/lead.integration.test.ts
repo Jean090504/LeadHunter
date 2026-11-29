@@ -35,8 +35,14 @@ describe.skipIf(!databaseUrl)('CRM no PostgreSQL', () => {
     const moved = await controller.setStage(firstOrganization, first.id, `Bearer member:${firstOrganization}`, { stage: 'CONTACTED' });
     expect(moved.stage).toBe('CONTACTED');
     expect(moved.expiresAt).toEqual(first.expiresAt);
+    await controller.setStage(firstOrganization, first.id, `Bearer member:${firstOrganization}`, { stage: 'CONTACTED' });
+    const history = await controller.history(firstOrganization, first.id, `Bearer creator:${firstOrganization}`, {});
+    expect(history.total).toBe(1);
+    expect(history.items[0]).toMatchObject({ actorUserId: teammate, fromStage: 'NEW', toStage: 'CONTACTED' });
+    await expect(controller.history(secondOrganization, first.id, `Bearer member:${secondOrganization}`, {})).rejects.toBeInstanceOf(NotFoundException);
     await expect(controller.remove(firstOrganization, first.id, `Bearer member:${firstOrganization}`)).rejects.toBeInstanceOf(ForbiddenException);
     expect(await controller.remove(firstOrganization, first.id, `Bearer creator:${firstOrganization}`)).toEqual({ deleted: true });
+    expect(await prisma.leadStageEvent.count({ where: { leadId: first.id } })).toBe(0);
     expect(await controller.remove(secondOrganization, second.id, `Bearer owner:${secondOrganization}`)).toEqual({ deleted: true });
   });
 
@@ -46,6 +52,7 @@ describe.skipIf(!databaseUrl)('CRM no PostgreSQL', () => {
     await prisma.lead.update({ where: { id: lead.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
     expect((await controller.list(firstOrganization, `Bearer creator:${firstOrganization}`, {})).items).toHaveLength(0);
     await expect(controller.setStage(firstOrganization, lead.id, `Bearer creator:${firstOrganization}`, { stage: 'WON' })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(controller.history(firstOrganization, lead.id, `Bearer creator:${firstOrganization}`, {})).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('exporta por cursor e exclui todos os leads somente para o proprietário', async () => {

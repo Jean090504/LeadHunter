@@ -29,8 +29,22 @@ model Lead {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   expiresAt    DateTime
+  stageEvents  LeadStageEvent[]
 
   @@index([organizationId, createdAt, id])
   @@index([organizationId, stage])
   @@index([expiresAt])
+}
+
+model LeadStageEvent {
+  id             String    @id @default(uuid())
+  organizationId String
+  leadId         String
+  actorUserId    String
+  fromStage      LeadStage
+  toStage        LeadStage
+  createdAt      DateTime  @default(now())
+  lead           Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, leadId, createdAt, id])
 }
