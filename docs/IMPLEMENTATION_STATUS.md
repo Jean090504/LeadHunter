@@ -50,8 +50,8 @@ Atualizado em 2026-11-29.
 
 ## Limitações e bloqueios externos
 
-- Docker Desktop foi instalado em 2026-11-29; o daemon ainda não inicia porque WSL não está instalado. A instalação do pacote Microsoft.WSL retornou `0x80073d28` por exigir administrador. Corepack disponibilizou pnpm 12.23.0. PostgreSQL 17.12 está ativo localmente. Credenciais locais estão em `.env` e `.env.admin.local`, ignorados pelo Git.
-- O Compose completo não pôde ser executado neste computador até habilitar WSL 2 com privilégios de administrador e, se necessário, reiniciar o Windows.
+- Docker Desktop e WSL 3.0.5.0 foram instalados em 2026-11-29. A ativação da Plataforma da Máquina Virtual e do componente WSL retornou `3010`, exigindo reinicialização antes de iniciar o daemon Docker. Corepack disponibilizou pnpm 12.23.0. PostgreSQL 17.12 está ativo localmente. Credenciais locais estão em `.env` e `.env.admin.local`, ignorados pelo Git.
+- `docker compose config --quiet` passou, mas o Compose completo depende da reinicialização do Windows e da validação do daemon Docker depois dela.
 - Não foram fornecidas credenciais externas; isso não impede a fundação, mas limita testes de integrações reais.
 - O repositório foi publicado no GitHub. Os PRs #1, #2 e #3 integraram a fundação, a retenção e a correção dos registros legados à `main`. A supressão foi integrada diretamente à `main` no commit de merge `4d4768f`.
 - O navegador integrado não esteve disponível nesta etapa para validar visualmente a nova tela; build da interface passou.
@@ -355,3 +355,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - Concluído: após a inspeção HTML autorizada, o serviço digital pode pedir ao Ollama `gemma3:4b` uma orientação curta sobre quatro indicadores booleanos. A opção `LOCAL_AI_ENABLED` é desligada por padrão e foi ativada apenas no `.env` local ignorado pelo Git. O prompt não leva HTML, URL, nome ou identificador da empresa. Saída JSON validada, limite de 120 tokens e 25 segundos; falha do modelo retorna `UNAVAILABLE` sem perder a inspeção objetiva. Interface, contrato OpenAPI, READMEs e ADR 0032 atualizados. Sem nova dependência npm, migration ou processo no Compose.
 - Verificações: lint com 39 rotas, typecheck, build e 95 testes passaram. Testes novos verificam payload restrito, resposta válida, falha do Ollama e ausência de HTML. Uma inferência real com `gemma3:4b` retornou `GENERATED` em aproximadamente 14 segundos para sinais de teste; essa resposta é apenas ensaio, não evidência de empresa. `qwen3:4b` foi avaliado antes, mas gerou texto de raciocínio truncado e a validação o rejeitou. Um build no Windows falhou enquanto os serviços usavam o cliente Prisma em `dist`; após `local.ps1 stop`, o build passou.
 - Limites: modelo e Ollama precisam estar instalados separadamente no host; a opção permanece desligada no Compose. A orientação pode conter erro ou omitir algum sinal e deve ser revisada. Não há diagnóstico completo, score de leads, orçamento distribuído nem publicação automática. Docker continua sem daemon até instalar WSL 2 como administrador.
+
+## Preparação do Docker após nova autorização — 2026-11-29
+
+- O instalador WSL foi repetido com elevação confirmada pelo usuário e terminou com código `0`. `wsl --version` informa 3.0.5.0. A habilitação dos componentes `VirtualMachinePlatform` e `Microsoft-Windows-Subsystem-Linux` com privilégios de administrador terminou com código `3010`, que exige reinicialização.
+- `docker compose config --quiet` passou e os seis processos da execução local continuaram saudáveis. Lint, typecheck, build e 95 testes passaram novamente; as migrations de teste não tinham pendências. O daemon Docker ainda não responde, então imagens e contêineres não foram validados. Depois da reinicialização, conferir `wsl --status`, `docker version` e então executar o Compose completo.
+- As seções anteriores registram os bloqueios encontrados à época. Esta seção descreve o estado mais recente do computador.
