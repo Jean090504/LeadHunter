@@ -43,6 +43,7 @@ Atualizado em 2026-11-29.
 
 ## Pendente
 
+- Evolução de produto V2 descrita na seção 30 de `prompt.md`: perfil comercial, oportunidades fundamentadas, radar, prévias, propostas, créditos, billing e expansão futura. É roadmap planejado, não implementação existente. A fase 0 requer auditoria do MVP e evidências antes de iniciar as demais fases.
 - Descoberta automática por provedor autorizado, diagnóstico digital completo, propostas do CRM, automação e preparação operacional; completar gateway e interface para produção.
 - Definir contratos de eventos e integrações autorizadas quando os fluxos correspondentes forem implementados; detalhar os formatos de exportação de identidade por seção.
 - A avaliação inicial de OSM em `docs/integrations/openstreetmap.md` desaconselha instâncias públicas como fonte operacional do SaaS; escolher provedor contratado, instância própria ou importação autorizada.
@@ -381,3 +382,9 @@ Completar direitos individuais nos dados de descoberta e prosseguir no endurecim
 - O serviço digital dentro do Compose aceita `LOCAL_AI_ENABLED=true` e usa exclusivamente `host.docker.internal:11434` para acessar o Ollama do Windows. Fora do contêiner, mantém `127.0.0.1:11434`. Nenhum endereço arbitrário pode ser configurado. O modelo, o prompt restrito aos quatro booleanos, o timeout e a validação da resposta são os mesmos nos dois modos. ADR 0032 e READMEs atualizados; nenhuma dependência, migration ou limite de serviço novo.
 - Verificações: o contêiner alcançou `/api/version` do Ollama no host com HTTP 200. Lint com 39 rotas, typecheck, build, `docker compose config --quiet` e 96 testes passaram. Após reconstruir o serviço digital, uma inferência real iniciada dentro do contêiner retornou `GENERATED` em aproximadamente 12 segundos. Trata-se de sinais de teste, não de evidência de empresa. O Compose padrão continua com 12 contêineres; a configuração local ignorada pelo Git habilita a IA neste computador.
 - Limites: a geração ainda depende do Ollama no PC estar ativo e do modelo `gemma3:4b` baixado. Em outro computador, sem essa instalação ou com `LOCAL_AI_ENABLED=false`, a inspeção objetiva funciona sem orientação por IA. O resultado gerado requer revisão humana e não comprova vínculo com a empresa.
+
+## Incorporação do roadmap V2 ao prompt — 2026-11-29
+
+- A seção 30 de `prompt.md` incorpora o documento de evolução fornecido pelo proprietário: gate de validação do MVP, perfil comercial, Opportunity Engine, radar, AI Studio, propostas, aprendizagem por feedback, planos e créditos hipotéticos, billing futuro, economia unitária, segurança, UX, roadmap e expansão condicionada. O texto preserva o MVP e identifica funcionalidades e preços como planejados, sem afirmar que existem no produto.
+- Três trechos foram conciliados com o estado do código: correções do MVP continuam permitidas, a orientação local atual usa Ollama e Lead Scoring ainda não foi implementado. O README aponta para a nova seção. Não houve alteração de código, dependência, contrato, migration ou variável de ambiente; nenhuma fase V2 começou.
+- Verificações: `git diff --check`, lint com 39 rotas OpenAPI, typecheck, build e 96 testes passaram. O build manteve os avisos anteriores do Rollup sobre comentários em Zod. Para executar o build no Windows, os seis processos locais foram parados e iniciados novamente; `localhost:5173` voltou a responder. O Compose em `localhost:8080` não foi alterado.

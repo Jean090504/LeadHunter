@@ -1,6 +1,6 @@
 # LeadHunter AI
 
-Plataforma em desenvolvimento para descobrir empresas reais, registrar evidências de presença digital, qualificar oportunidades e organizar o trabalho comercial. O [prompt de produto](./prompt.md) define o escopo completo; a [situação de implementação](./docs/IMPLEMENTATION_STATUS.md) distingue o que existe do que está planejado.
+Plataforma em desenvolvimento para descobrir empresas reais, registrar evidências de presença digital, qualificar oportunidades e organizar o trabalho comercial. O [prompt de produto](./prompt.md) define o escopo do MVP e, na seção 30, o roadmap de evolução V2 fornecido pelo proprietário. A [situação de implementação](./docs/IMPLEMENTATION_STATUS.md) distingue o que existe do que está planejado; a inclusão da V2 no prompt não significa que esteja implementada.
 
 ## Estado atual
 

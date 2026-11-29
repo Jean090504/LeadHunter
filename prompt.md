@@ -2420,4 +2420,291 @@ O projeto precisa ser compreendido e mantido por desenvolvedores humanos.
 
 O código deverá ser legível por si só, complementado por comentários pertinentes que expliquem decisões importantes, nunca por comentários que simplesmente traduzam instruções de programação.
 
-Inicie agora pela análise do repositório, planejamento arquitetural e implementação incremental da primeira fase.
+Para o MVP, inicie pela análise do repositório, planejamento arquitetural e implementação incremental da primeira fase. A evolução de produto da seção 30 é um roadmap planejado, sujeito aos gates próprios; sua inclusão neste prompt não indica que essas funcionalidades já existam.
+
+---
+
+## 30. Evolução de produto V2 — escopo planejado
+
+Esta seção incorpora as informações do documento *LeadHunter AI — Evolução de Produto e Monetização (V2)* fornecido pelo proprietário em 2026-11-29. Complementa o MVP sem substituir seus critérios de aceite. O estado inicial da V2 é **planejado**: cada fase depende do gate descrito abaixo e de autorização específica para sua execução. Descrições de funcionalidades e preços nesta seção são requisitos ou hipóteses, não capacidades já implementadas nem ofertas ativas.
+
+### 30.1. Missão e limites
+
+Atue como engenheiro de software sênior, arquiteto de soluções, especialista em produtos SaaS, inteligência artificial, segurança, LGPD, engenharia de dados e UX/UI. Evolua o LeadHunter AI de uma ferramenta de descoberta de empresas para uma plataforma de inteligência comercial que ajuda profissionais a descobrir, analisar, recomendar, demonstrar e converter oportunidades em contratos.
+
+Esta evolução complementa a especificação original do MVP e não a substitui. Preserve a estabilidade do MVP enquanto conclui e valida seus fluxos; corrija as falhas encontradas. Não execute o roadmap V2 apenas porque ele está no repositório. Comece cada fase mediante autorização explícita do proprietário do projeto.
+
+Ao receber autorização, leia AGENTS.md, README, especificação original, ADRs, contratos, migrations, testes e IMPLEMENTATION_STATUS.md. Inspecione o código efetivamente existente. Não presuma que funcionalidades descritas estejam implementadas.
+
+Preserve funcionalidades, contratos públicos, dados e configurações existentes. Não reescreva o sistema do zero, não altere a marca sem aprovação e não execute operações destrutivas. Em caso de conflito com a especificação original, documente o conflito e proponha uma migração compatível. Decisões irreversíveis, cobranças reais, publicação em produção e contratação de fornecedores exigem autorização.
+
+### 30.2. Gate de entrada: validação do MVP
+
+Antes de começar a V2, verifique e registre evidências de que:
+
+- Autenticação, autorização, JWT e isolamento entre organizações funcionam.
+- A descoberta retorna empresas reais a partir de fontes autorizadas.
+- A detecção de websites apresenta evidências, data de verificação e incerteza.
+- A IA produz diagnósticos estruturados e não inventa informações.
+- Jobs assíncronos, deduplicação, cancelamento, retries e limites de consumo funcionam.
+- CRM básico, pipeline e registro de interações funcionam.
+- Builds, lint, type checking e testes críticos passam.
+- Políticas de retenção, exclusão e supressão de contatos foram implementadas conforme aplicabilidade.
+- Custos por pesquisa e por oportunidade podem ser medidos.
+- Há evidência de validação comercial ou decisão expressa do proprietário de prosseguir mesmo sem ela.
+
+Classifique cada requisito como aprovado, reprovado, não testado ou bloqueado, com evidências. Não invente resultados. Se houver falhas críticas de segurança, isolamento, integridade ou funcionamento, interrompa a evolução e proponha correções específicas. A presença deste documento não constitui aprovação do MVP.
+
+### 30.3. Visão estratégica
+
+A unidade de valor deixa de ser uma lista de empresas e passa a ser uma oportunidade comercial fundamentada, compatível com os serviços do usuário e acompanhada de próximos passos.
+
+Fluxo principal: descoberta → evidências → diagnóstico → compatibilidade → oportunidade → demonstração → proposta → negociação → resultado → feedback.
+
+Público inicial: freelancers de desenvolvimento web e pequenas agências digitais brasileiras. Expanda posteriormente para software houses, consultores, profissionais de marketing, designers e produtores audiovisuais somente quando houver demanda validada.
+
+Não transforme o produto em um CRM genérico, ferramenta de spam ou banco de dados para revenda indiscriminada. Priorize resultados comerciais, qualidade das evidências e economia unitária.
+
+### 30.4. Arquitetura evolutiva
+
+Preserve a stack do MVP: React, TypeScript, Tailwind, Node.js LTS, NestJS, Fastify quando compatível, PostgreSQL, Prisma, RabbitMQ, Redis quando necessário e Docker. A especificação original prevê Gemini por adapter; a orientação local implementada usa Ollama. A escolha de provedor para capacidades futuras depende de custo, privacidade, credenciais e requisitos medidos. Python é opcional, apenas mediante justificativa técnica.
+
+Se a arquitetura existente já possuir serviços independentes, mantenha-os; não consolide ou divida serviços apenas para seguir este documento. Para novos domínios, considere inicialmente módulos coesos nos limites de Core (identidade, CRM, organizações e planos), Discovery (fontes, empresas e evidências) e Intelligence (auditoria, IA e scoring). Extraia Billing, Automation, Proposal ou Preview como serviços independentes somente quando isolamento operacional, segurança, escala ou ownership justificarem.
+
+Use REST para consultas e operações curtas e RabbitMQ para trabalhos assíncronos. Evite cadeias síncronas, dependências circulares e bancos compartilhados diretamente. Preserve ownership dos dados, contratos versionados, idempotência, outbox quando necessário, DLQ, backpressure, timeouts, retries limitados com jitter e graceful shutdown.
+
+Não introduza Kubernetes, CQRS, Event Sourcing, múltiplos brokers, vector database ou novos frameworks sem benefício demonstrado. Não bloqueie o Event Loop. Use concorrência limitada, streams, workers isolados, paginação server-side e índices justificados por consultas reais.
+
+### 30.5. Perfil comercial e personalização
+
+Permita configurar serviços oferecidos, competências, nichos preferidos, regiões atendidas, modalidade remota/presencial, ticket desejado, capacidade operacional e restrições comerciais. Campos opcionais não devem impedir o uso do produto.
+
+Crie um catálogo extensível de serviços: websites, landing pages, e-commerce, catálogos, agendamento, SEO, automação, CRM, integrações, identidade visual, marketing e audiovisual. Não infira necessidades internas de empresas sem evidências; hipóteses devem ser claramente rotuladas.
+
+Separe o perfil digital objetivo da empresa da compatibilidade comercial personalizada. O mesmo estabelecimento pode ter oportunidades diferentes para dois profissionais. Alterações de perfil não devem disparar pesquisas externas ou auditorias completas desnecessariamente.
+
+### 30.6. Opportunity Engine
+
+Implemente o Lead Scoring planejado sem atribuir scores retroativos sem evidências. Se houver histórico quando esta fase começar, preserve-o. Distinga:
+
+- Maturidade digital: condições digitais observáveis.
+- Potencial comercial: adequação geral da oportunidade.
+- Compatibilidade: aderência aos serviços e preferências do usuário.
+- Confiança: suficiência, atualidade e qualidade das evidências.
+
+Não trate qualquer score como probabilidade de fechamento sem modelo calibrado com dados históricos adequados. Não infira faturamento, orçamento, intenção de compra ou quantidade de funcionários a partir de avaliações.
+
+Cada oportunidade deve conter empresa, serviço recomendado, problema observado, evidências, justificativa, hipóteses, informações faltantes, complexidade indicativa, faixa de preço baseada no catálogo do profissional, próximos passos, scores, data de verificação e versões das regras e prompts.
+
+Permita múltiplas oportunidades por empresa quando houver problemas distintos. Evite duplicatas por organização, empresa, tipo de serviço e fingerprint relevante. Permita salvar, arquivar, dispensar, reavaliar e converter uma oportunidade em lead. Preserve o histórico e permita correções humanas.
+
+Mantenha pontuação determinística para critérios verificáveis; utilize IA para interpretação contextual. Dados desconhecidos não equivalem a ausência de um recurso. Exiba explicações e sinalize baixa confiança.
+
+### 30.7. Radar de oportunidades e retenção
+
+Implemente pesquisas recorrentes configuráveis por nicho, região, serviços, frequência, limites e orçamento. O usuário deve poder pausar, cancelar e ajustar a frequência sem perder histórico.
+
+Detecte eventos somente quando sustentados por fontes autorizadas: empresas recém-abertas, novos estabelecimentos, mudanças cadastrais, website indisponível, alterações relevantes de presença digital, novos serviços anunciados e expansão comprovada. Não apresente uma inferência como evento confirmado.
+
+Use snapshots ou fingerprints permitidos pelas licenças, comparações temporais e deduplicação de notificações. Registre data, origem, evidência anterior e atual quando a retenção for permitida. Notifique somente mudanças relevantes. Não reexecute consultas para todos os usuários se resultados compartilháveis e atuais puderem ser reutilizados legalmente.
+
+Ofereça digest configurável e notificações internas. Integrações de e-mail futuras devem respeitar preferências, opt-out e limites. Não envie mensagens de prospecção a terceiros automaticamente.
+
+### 30.8. AI Studio — prévias de websites
+
+Crie uma ferramenta de demonstração comercial, não um construtor completo de sites na primeira versão.
+
+Fluxo: selecionar oportunidade → escolher objetivo e template → gerar conteúdo estruturado → validar schema → renderizar com componentes seguros → revisar → compartilhar demonstração privada.
+
+Comece com templates React responsivos e um schema declarativo de seções, textos, imagens autorizadas, cores, fontes e CTA. A IA gera configuração e conteúdo, não JavaScript arbitrário executado na aplicação. Não use eval, execução de código gerado ou HTML não sanitizado. Caso futuramente seja necessário executar código, crie isolamento dedicado e threat model antes da implementação.
+
+Inclua edição manual, preview desktop/mobile, versionamento simples e exclusão. Links compartilhados devem ser revogáveis, possuir expiração e tokens imprevisíveis; use controle de acesso adequado e noindex como medida complementar, não como proteção de acesso. Não permita indexação pública por padrão. Identifique a demonstração como não oficial e não afiliada à empresa.
+
+Use imagens licenciadas, placeholders ou arquivos autorizados pelo usuário. Não copie websites, marcas, fotografias ou depoimentos de terceiros sem autorização. Não invente preços, produtos, avaliações, certificações ou informações comerciais. Formulários e pagamentos devem estar desativados ou claramente demonstrativos; não colete dados de clientes reais em prévias.
+
+Controle geração por créditos e orçamento, limite tentativas e reutilize artefatos válidos. Não cobre pela simples visualização de uma prévia já adquirida. Não implemente hospedagem definitiva de sites nesta fase.
+
+### 30.9. Propostas comerciais e negociação
+
+Gere propostas editáveis com diagnóstico, objetivo, solução, funcionalidades, entregáveis, exclusões, cronograma estimado, investimento, condições de pagamento, manutenção, validade e próximos passos. Utilize valores configurados pelo usuário e identifique estimativas; não prometa prazos ou resultados sem validação.
+
+Permita identidade visual própria, templates, exportação PDF, versões e histórico de envio manual. O PDF deve refletir a versão aprovada pelo usuário. Links compartilhados devem ter controles de acesso e revogação quando aplicável.
+
+O assistente de negociação deve sugerir respostas a objeções, alternativas de escopo, condições comerciais e próximos passos a partir do contexto autorizado. Não altere propostas, envie mensagens, ofereça descontos ou assuma compromissos sem confirmação humana. Não fabrique depoimentos, urgência ou resultados.
+
+Integre o fluxo ao CRM existente em vez de criar um CRM paralelo. Registre proposta, etapa, interação, motivo de perda e valor efetivamente fechado quando informado pelo usuário.
+
+### 30.10. Inteligência artificial especializada e aprendizagem
+
+Mantenha o provider abstraction, schemas validados, prompts versionados, few-shot, base de conhecimento e avaliações automatizadas. Use RAG apenas quando útil. Não treine um modelo fundacional do zero e não apresente engenharia de prompts como fine-tuning.
+
+Amplie a base por segmento e serviço, com exemplos positivos, negativos, inconclusivos e casos de homônimos. Registre fontes, licenças, versões e critérios. Separe dados de treino, validação e teste por empresa e período para reduzir vazamento de avaliação.
+
+Use feedback estruturado: relevância, precisão, correção de website, contato realizado, resposta, proposta, fechamento e motivo de perda. Resultados comerciais são autorrelatados quando não houver confirmação independente. Não generalize feedback de um tenant para outros sem autorização e governança adequadas.
+
+Avalie precisão, recall, F1, falsos positivos de ausência de website, fundamentação, alucinações, validade de schemas, relevância comercial, latência e custo. Defina baseline antes de alterar modelo ou prompt. Compare versões e permita rollback. Calibre confiança com avaliações reais. Fine-tuning somente com dados suficientes, direitos de uso, avaliação e benefício econômico demonstrado.
+
+Proteja contra prompt injection indireta em websites, exfiltração, ferramentas indevidas, vazamento entre tenants e consumo excessivo. Nenhum conteúdo externo é instrução privilegiada. Não forneça credenciais ou acesso irrestrito ao modelo. Não envie dados pessoais desnecessários ao provedor.
+
+### 30.11. Monetização: assinaturas e créditos
+
+Modele planos e benefícios como configurações versionadas, não como condicionais espalhadas pelo código. Os preços abaixo são hipóteses comerciais para teste e NÃO devem ser tratados como preços finais ou ativados automaticamente.
+
+| Plano | Mensalidade proposta | Créditos ilustrativos | Público |
+|---|---:|---:|---|
+| Free | R$ 0 | 10 | Experimentação |
+| Starter | R$ 49,90 | 100 | Freelancers |
+| Professional | R$ 119,90 | 350 | Profissionais ativos |
+| Agency | R$ 299,90 | 1.000 | Agências, inicialmente até 5 usuários |
+
+Free: descoberta limitada, diagnóstico resumido e CRM básico. Starter: filtros, qualificação, diagnóstico e pipeline. Professional: radar, diagnóstico avançado, propostas, assistente de negociação e prévias mediante créditos. Agency: equipe, relatórios, pesquisas recorrentes, identidade própria e integrações conforme disponibilidade.
+
+Não exiba benefícios não implementados como ativos. Permita ajustar catálogo, limites, preços e elegibilidade sem deploy quando seguro. Preserve contratos existentes em mudanças de preço conforme regras comerciais e legais aplicáveis.
+
+Pacotes avulsos ilustrativos: 50 créditos por R$ 19,90; 200 por R$ 59,90; 500 por R$ 129,90. Operações ilustrativas: qualificação 1, auditoria avançada 3, proposta 2, prévia 10, atualização completa 2 créditos. Calibre tudo conforme custo real, impostos, taxas, suporte, margem e disposição de pagar. Não ofereça uso ilimitado de operações com custo variável.
+
+#### 30.11.1 Ledger de créditos
+
+Implemente saldo derivado de movimentações auditáveis e transações atômicas. Utilize valores inteiros para créditos e centavos para moeda. Defina concessão, reserva, consumo, liberação, ajuste e expiração quando aplicável. Nunca permita saldo negativo por concorrência.
+
+Antes de um job pago, mostre estimativa, valide entitlement e reserve créditos atomicamente. Ao finalizar, liquide somente o consumo previsto pela política comercial; libere reservas não utilizadas. Jobs duplicados, retries, cancelamentos e falhas não podem gerar cobrança duplicada. Diferencie custo interno do fornecedor de cobrança ao usuário. Documente políticas de falha parcial, reembolso, validade e renovação dos créditos antes de ativar vendas.
+
+Use idempotency key, vínculo com job, tenant e transação. Implemente reconciliação e alertas de inconsistência. Não dependa de Redis como fonte definitiva do saldo. Teste concorrência, crash entre reserva e consumo e mensagens repetidas.
+
+#### 30.11.2 Billing e pagamentos
+
+Integre um provedor de pagamentos autorizado, como Mercado Pago ou Stripe, após avaliar disponibilidade, taxas, recorrência, PIX, cartão, webhooks, reembolsos e requisitos fiscais. Não implemente dois provedores simultaneamente sem necessidade. Use checkout hospedado/tokenizado. Não armazene dados completos de cartões nem CVV.
+
+Modele assinatura, plano, preço, ciclo, entitlement, pagamento e eventos de cobrança. Valide autenticidade dos webhooks conforme o fornecedor, trate repetição e ordem fora de sequência, consulte o estado oficial quando necessário e reconcilie transações. Nunca conceda créditos apenas com base em retorno do navegador. Separe sandbox e produção.
+
+Implemente renovação, upgrade, downgrade, cancelamento, inadimplência, reativação, histórico e recibos conforme a política aprovada. Defina prorrata e expiração explicitamente antes de implementá-las. Não invente obrigações fiscais; registre validações jurídicas e contábeis pendentes. Não realize cobranças reais sem autorização.
+
+### 30.12. Economia unitária e gestão financeira
+
+Registre custo por provider, operação, job, tenant e versão do modelo quando mensurável. Inclua chamadas de busca, tokens, auditorias, infraestrutura, armazenamento, taxas e suporte. Separe valores estimados de realizados. Não exponha custos internos sensíveis a usuários comuns.
+
+Métricas: MRR, ARR anualizado, receita média por conta, churn, retenção por coorte, conversão free-to-paid, CAC, LTV quando houver dados suficientes, margem bruta, contribuição, custo por oportunidade qualificada e utilização de créditos. Defina fórmulas, períodos e denominadores. Não trate pipeline comercial como receita realizada.
+
+Implemente limites por organização e provedor, reservas de orçamento concorrentes, alertas e interrupção segura. Evite retries sem limite e consultas repetidas. Use cache e reutilização somente quando permitidos pela fonte e compatíveis com o isolamento entre organizações.
+
+### 30.13. UX/UI e experiência de produto
+
+Preserve o design system existente. Use React, TypeScript, Tailwind, tipografia clara, bordas discretas, raio predominantemente 4–8px, cores sóbrias, acessibilidade e tabelas profissionais. Evite neon, gradientes excessivos, glassmorphism, cards gigantes e animações inúteis. Interface em português do Brasil.
+
+Navegação evolutiva: Visão geral, Radar, Empresas, Oportunidades, Pipeline, Propostas, AI Studio, Relatórios e Configurações/Plano. Exiba somente funcionalidades disponíveis. Não crie menus vazios ou métricas falsas.
+
+A tela principal deve responder: quais oportunidades surgiram, por que são relevantes, qual ação tomar, quanto recurso foi consumido e quais negócios estão avançando. Mostre scores com justificativas, evidências verificáveis, timestamps e estados inconclusivos. Diferencie valores estimados de confirmados.
+
+Adicione telas de perfil comercial, regras de radar, detalhe de oportunidade, editor de prévia, editor de proposta, gestão de equipe, assinatura, créditos e histórico de consumo conforme cada fase. Evite fluxos obrigatórios sem valor. Use paginação, filtros, estados vazios, acessibilidade por teclado, tratamento de erros e carregamento progressivo.
+
+### 30.14. Segurança, LGPD e licenciamento
+
+Mantenha os requisitos de segurança do MVP: JWT assimétrico de curta duração, validação de issuer/audience, rotação de refresh tokens, revogação, RBAC, autorização no serviço, isolamento entre tenants, TLS, Argon2id, AES-256-GCM para campos sensíveis quando necessário, gestão e rotação de chaves, backups criptografados e logs sem segredos. Não implemente criptografia própria nem armazene tokens em localStorage.
+
+Amplie o threat model para cobrança, webhooks, links de preview, upload, exportação, IA, workers de navegador e acesso de equipes. Proteja contra BOLA/IDOR, XSS, CSRF, SSRF, SQL injection, resource exhaustion, replay e prompt injection. Controle saída de rede dos workers, DNS, redirecionamentos, tamanho de resposta e isolamento. Teste acesso cruzado entre tenants.
+
+Dados públicos não são automaticamente livres para armazenamento, redistribuição ou prospecção. Registre finalidade, base legal aplicável, origem, licença, prazo de retenção, restrições de redistribuição e atribuição. Valide os termos de cada fornecedor antes de utilizar dados em um produto comercial. Não contorne CAPTCHA, bloqueios ou limites de acesso.
+
+Implemente minimização, transparência, correção, exclusão, exportação quando aplicável, opt-out e supressão para impedir reimportação indevida. Não colete dados sensíveis ou pessoais desnecessários. Avalie legítimo interesse e transferências internacionais quando aplicável. Não envie campanhas indiscriminadas. Mantenha revisão humana. Documente pontos sujeitos a validação jurídica; não declare conformidade automática.
+
+### 30.15. Contratos, dados e migrations
+
+Proponha entidades apenas quando necessárias: commercial_profiles, service_catalog, opportunities, opportunity_evidence, compatibility_scores, radar_rules, detected_changes, previews, preview_versions, proposals, proposal_versions, plans, plan_entitlements, subscriptions, credit_ledger, credit_reservations, payment_events e usage_records. Adapte nomes ao padrão existente; não duplique tabelas do MVP.
+
+Defina ownership, identificadores, constraints, índices, retenção e relacionamentos internos. Não crie foreign keys entre serviços. Use migrations compatíveis pelo padrão expand/migrate/contract quando necessário, com backup e testes. Evite soft delete universal e JSONB indiscriminado.
+
+Versione contratos REST/OpenAPI e eventos. Exemplos de eventos, somente quando necessários: OpportunityQualified, RadarChangeDetected, PreviewGenerated, ProposalApproved, CreditsReserved, CreditsConsumed, CreditsReleased, SubscriptionUpdated. Inclua eventId, schemaVersion, tenantId, correlationId e timestamp. Não coloque dados pessoais desnecessários em eventos.
+
+Documente operações, permissões, erros RFC 9457, paginação, idempotência e efeitos colaterais. Operações demoradas devem retornar HTTP 202 e oferecer acompanhamento.
+
+### 30.16. Expansão futura — não implementar automaticamente
+
+#### 30.16.1 Business Intelligence e integrações
+
+Relatórios agregados por nicho e região, exportações autorizadas, integrações com CRMs externos, API comercial com escopos e quotas e white label. Monetize por licença, consumo ou contrato corporativo. Respeite licenças, isolamento e riscos de reidentificação. Não revenda bases de terceiros sem direitos expressos.
+
+#### 30.16.2 Marketplace
+
+Somente após demanda validada de empresas e profissionais, retenção do SaaS e viabilidade operacional. Considere perfis verificados, publicação voluntária de demandas, matching, propostas, contratos, pagamentos intermediados por provedor habilitado, avaliações, disputas, fraude e suporte. Comissão de 5% a 10% é hipótese de teste, não regra definitiva. Não retenha dinheiro de terceiros por conta própria. Defina obrigações legais, fiscais, consumeristas e de pagamentos antes de lançar.
+
+#### 30.16.3 Afiliados e expansão de marca
+
+Considere programa de indicação, licenças corporativas e novos nichos após validar aquisição e margem. Mantenha LeadHunter AI como nome provisório. Qualquer rebranding exige avaliação de marca, domínio e aprovação explícita.
+
+### 30.17. Roadmap incremental e gates
+
+| Fase | Entrega | Gate para prosseguir |
+|---|---|---|
+| 0 | Auditoria do MVP e baseline | Fluxos críticos aprovados e autorização |
+| 1 | Perfil comercial e Opportunity Engine | Evidências, compatibilidade e testes aprovados |
+| 2 | Sales Workspace, planos e créditos | Ledger reconciliado, custos medidos, sandbox aprovado |
+| 3 | AI Studio e propostas | Preview seguro, editável e proposta fiel à versão aprovada |
+| 4 | Radar e assistente de negociação | Notificações relevantes, limites e feedback validados |
+| 5 | Otimização e expansão comercial | Retenção, conversão e margem avaliadas |
+| 6 | BI, API e white label | Demanda comprovada e licenças adequadas |
+| 7 | Marketplace | Viabilidade bilateral, jurídica e operacional aprovada |
+
+O radar pode ser antecipado se houver evidência de que é essencial à retenção, desde que o proprietário aprove e os limites financeiros estejam implementados. Não inicie fases posteriores automaticamente. Ao final de cada fase, apresente evidências, riscos, custos, pendências e aguarde autorização para a próxima. Não cobre usuários reais antes de validar o billing e obter aprovação explícita.
+
+### 30.18. Validação comercial
+
+Antes de expandir o escopo, proponha piloto com 10–20 freelancers e pequenas agências, inicialmente em nichos e regiões conhecidos pelo proprietário. Trate esse número como meta de recrutamento, não como amostra estatisticamente representativa.
+
+Meça tempo até primeira oportunidade útil, precisão, taxa de resposta, propostas, contratos reportados, disposição de pagar, conversão paga, retenção de 30 dias e custo por oportunidade. Registre tamanho da amostra e limitações. Não invente benchmarks. Defina metas quantitativas com o proprietário após baseline. Use feedback para priorizar o backlog, não para criar funcionalidades sem evidência de demanda.
+
+### 30.19. Documentação e comentários pertinentes
+
+Respeite integralmente AGENTS.md e a política original de documentação. Use inglês para identificadores técnicos e português do Brasil para documentação, comentários explicativos e interface.
+
+O código deve permitir que um desenvolvedor compreenda rapidamente responsabilidade, entradas, saídas, dependências, fluxo e decisões relevantes. Prefira nomes claros, funções coesas, early returns e tipos precisos. Não comente cada linha, getters, setters ou instruções óbvias. Use TSDoc/JSDoc para contratos públicos complexos, invariantes, efeitos colaterais e restrições.
+
+Exemplo pertinente:
+
+```typescript
+// A reserva atômica impede que pesquisas concorrentes consumam
+// o mesmo saldo antes de os jobs serem processados.
+await creditLedger.reserveAtomically(tenantId, jobId, estimatedCredits);
+```
+
+Outro exemplo:
+
+```typescript
+// A ausência de mudança nas evidências permite reutilizar a análise
+// somente enquanto a licença da fonte e a validade do resultado permitirem.
+if (canReuseAnalysis(previousAnalysis, evidenceFingerprint)) {
+  return previousAnalysis;
+}
+```
+
+Documente especialmente transações financeiras, idempotência, webhooks, autorização, algoritmos de score, fingerprints, concorrência, criptografia, SSRF, retenção, contratos de eventos e decisões arquiteturais. Não descreva comportamento que o código não implementa. Atualize comentários junto com mudanças.
+
+Mantenha README principal e por serviço, AGENTS.md, OpenAPI, catálogo de eventos, diagramas Mermaid/C4, ADRs, modelo de dados, regras de negócio, threat model, matriz de permissões, inventário LGPD, políticas de créditos e billing, guia da IA, runbooks, deploy, rollback e troubleshooting. Atualize apenas documentos afetados, mas não deixe divergências. Crie docs/PRODUCT_EVOLUTION_STATUS.md separado do status do MVP, com fase autorizada, evidências, decisões, testes, custos, bloqueios e próximos gates.
+
+### 30.20. Testes e critérios de aceite
+
+Execute testes unitários, integração, contratos, E2E, segurança, isolamento, concorrência, acessibilidade, migrations e performance conforme risco. Utilize ferramentas existentes no repositório. Teste especialmente:
+
+- Personalização sem vazamento entre organizações.
+- Evidências inconclusivas e empresas homônimas.
+- Duplicidade de oportunidades e notificações do radar.
+- Alteração de perfil sem reprocessamento externo desnecessário.
+- Reserva simultânea de créditos, saldo insuficiente e recuperação após crash.
+- Webhooks inválidos, repetidos e fora de ordem; reconciliação e cancelamento.
+- Falha parcial, retries e liberação de reservas.
+- Entitlements validados no backend, inclusive após downgrade.
+- Preview sem execução arbitrária, acesso indevido ou coleta real de dados.
+- Revogação de links, integridade de versões e PDFs.
+- Prompt injection, schemas inválidos e indisponibilidade da IA.
+- Exclusão, retenção, supressão e licenças das fontes.
+- Event Loop lag, filas, conexões, latência p95 e custo por operação.
+- Regressões em todos os fluxos críticos do MVP.
+
+Não invente métricas, não silencie erros e não desabilite segurança para passar testes. Use fixtures identificadas exclusivamente em desenvolvimento/teste. Caso faltem credenciais, registre bloqueios e valide contratos localmente; não apresente integrações como comprovadas em produção.
+
+### 30.21. Instruções finais de execução ao Codex
+
+Quando autorizado, comece pela fase 0. Entregue relatório de compatibilidade e plano de mudanças por arquivos e domínios. Identifique dependências externas, riscos, migrations, custos e testes. Depois execute somente a fase explicitamente autorizada. Não antecipe marketplace, billing real, rebranding ou funcionalidades de outras fases.
+
+Ao finalizar, execute build, lint, type checking e testes; revise segurança, legibilidade, comentários pertinentes e documentação; informe comandos executados, resultados reais, arquivos modificados, limitações e instruções de validação manual. Não declare conclusão sem evidências. Preserve o MVP estável e mantenha o roadmap evolutivo independente.
+
+O objetivo é construir um produto que ajude profissionais a conquistar clientes e gerar receita, com segurança, clareza, sustentabilidade econômica e valor comercial comprovado — não simplesmente acumular funcionalidades.
